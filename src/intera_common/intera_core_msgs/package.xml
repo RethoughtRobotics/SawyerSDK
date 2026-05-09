@@ -7,6 +7,8 @@
   <description>Messages and Services required for communication with the Intera Robots and Rethink Robotics.</description>
 
   <maintainer email="tomekkrzeminski12@gmail.com">Tomasz Krzeminski</maintainer>
+
+  <author>Tomasz Krzeminski</author>
   <license>MIT</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>

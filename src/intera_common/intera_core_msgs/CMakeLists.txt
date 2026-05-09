@@ -79,7 +79,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
 )
 
 install(
-	FILES my_mapping_rules.yaml
+	FILES mapping_rules.yaml
 	DESTINATION share_${PROJECT_NAME})
 
 

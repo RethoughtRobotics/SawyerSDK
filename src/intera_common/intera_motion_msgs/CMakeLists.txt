@@ -21,6 +21,34 @@ find_package(ament_cmake REQUIRED)
 # further dependencies manually.
 # find_package(<dependency> REQUIRED)
 
+find_package(rosidl_default_generators REQUIRED)
+find_package(builtin_interfaces REQUIRED)
+find_package(std_msgs REQUIRED)
+find_package(geometry_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
+find_package(action_msgs REQUIRED)
+find_package(intera_core_msgs REQUIRED)
+
+rosidl_generate_interfaces(${PROJECT_NAME}
+  "msg/EndpointTrackingError.msg"
+  "msg/InterpolatedPath.msg"
+  "msg/JointTrackingError.msg"
+  "msg/MotionStatus.msg"
+  "msg/TrackingOptions.msg"
+  "msg/Trajectory.msg"
+  "msg/TrajectoryAnalysis.msg"
+  "msg/TrajectoryOptions.msg"
+  "msg/Waypoint.msg"
+  "msg/WaypointOptions.msg"
+  "msg/WaypointSimple.msg"
+  "action/MotionCommand.action"
+  DEPENDENCIES builtin_interfaces std_msgs geometry_msgs sensor_msgs action_msgs intera_core_msgs
+)
+
+install(
+  FILES mapping_rules.yaml
+  DESTINATION share_${PROJECT_NAME})
+
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
   # the following line skips the linter which checks for copyrights
