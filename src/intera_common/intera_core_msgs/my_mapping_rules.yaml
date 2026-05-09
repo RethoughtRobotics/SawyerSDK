@@ -1,0 +1,89 @@
+-ros1_mesage_name: AnalogIOState
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: AnalogIOState
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name: AnalogIOStates
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: AnalogIOStates
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name: AnalogOutputCommand
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: AnalogOutputCommand
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name: CameraControl
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: CameraControl
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name: CameraSettings
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: CameraSettings
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name: CollisionAvoidanceState
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: CollisionAvoidanceState
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name: CollisionDetectionState
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: CollisionDetectionState
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name: DigitalIOState
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: DigitalIOState
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name: DigitalIOStates
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: DigitalIOStates
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name: DigitalOutputCommand
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: DigitalOutputCommand
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name: EndpointNamesArray
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: EndpointNamesArray
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name: EndpointState
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: EndpointState
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name: EndpointStates
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: EndpointStates
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name: HeadPanCommand
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: HeadPanCommand
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name: HeadState
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: HeadState
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name: HomingCommand
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: HomingCommand
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name:  HomingState
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: HomingState
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name: IOComponentCommand
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: IOComponentCommand
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name:  IOComponentConfiguration
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: IOComponentConfiguration
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name: IOComponentStatus
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: IOComponentStatus
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name: IODataStatus
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: IODataStatus
+ ros2_package_name: intera_core_msgs
+-ros1_mesage_name: IODeviceConfiguration
+ ros1_package_name: intera_core_msgs
+ ros2_message_name: IODeviceConfiguration
+ ros2_package_name: intera_core_msgs
+
