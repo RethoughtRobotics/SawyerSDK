@@ -13,7 +13,7 @@
 # limitations under the License.
 
 import json
-import rospy
+import rclpy
 
 from intera_core_msgs.msg import IOComponentCommand
 
@@ -23,9 +23,9 @@ class IOCommand(object):
     Container for a generic IO command
     '''
     def __init__(self, op, args=None, time=None, now=False):
-        self.time = rospy.Time() if time is None else time
+        self.time = rclpy.time.Time() if time is None else time
         if now:
-            self.time = rospy.Time.now()
+            self.time = rclpy.time.Time().now()
         self.op = op
         self.args = args if args else {}
 
