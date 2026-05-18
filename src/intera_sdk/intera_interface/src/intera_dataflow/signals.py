@@ -13,8 +13,7 @@
 # limitations under the License.
 
 import inspect
-from weakref import WeakKeyDictionary
-from weakref import WeakSet
+from weakref import WeakKeyDictionary, WeakSet
 
 class Signal(object):
     def __init__(self):

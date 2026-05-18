@@ -14,7 +14,9 @@
 
 import errno
 
-import rospy
+import rclpy.node as Node
+
+from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 
 import intera_dataflow
 
@@ -22,7 +24,6 @@ from intera_core_msgs.msg import (
     DigitalIOState,
     DigitalOutputCommand,
 )
-
 
 class DigitalIO(object):
     """
@@ -39,12 +40,13 @@ class DigitalIO(object):
       - turn output On/Off
       - read current output state
     """
-    def __init__(self, component_id):
+    def __init__(self, component_id: str, node: Node):
         """
         Constructor.
 
         @param component_id: unique id of the digital component
         """
+        self._node = node
         self._id = component_id
         self._component_type = 'digital_io'
         self._is_output = False
@@ -55,32 +57,37 @@ class DigitalIO(object):
         type_ns = '/robot/' + self._component_type
         topic_base = type_ns + '/' + self._id
 
-        self._sub_state = rospy.Subscriber(
-            topic_base + '/state',
+        qos = QoSProfile(
+            reliability=ReliabilityPolicy.RELIABLE,
+            history=HistoryPolicy.KEEP_LAST,
+            depth=1,
+        )
+
+        self._sub_state = self._node.create_subcription(
             DigitalIOState,
-            self._on_io_state)
+            topic_base + '/state',
+            self._on_io_state,
+            qos,
+        )
 
         intera_dataflow.wait_for(
-            lambda: self._state != None,
+            self._node,
+            lambda: self._state is None,
             timeout=2.0,
-            timeout_msg="Failed to get current digital_io state from %s" \
-            % (topic_base,),
+            timeout_msg=f'Failed to get current digital_io state from {topic_base}',
         )
 
         # check if output-capable before creating publisher
         if self._is_output:
-            self._pub_output = rospy.Publisher(
-                type_ns + '/command',
-                DigitalOutputCommand,
-                queue_size=10)
+            self._pub_output = self._node.create_publisher(DigitalOutputCommand, type_ns + '/command', qos)
 
     def _on_io_state(self, msg):
         """
         Updates the internally stored state of the Digital Input/Output.
         """
-        new_state = (msg.state == DigitalIOState.PRESSED)
+        new_state = msg.state == DigitalIOState.PRESSED
         if self._state is None:
-            self._is_output = not msg.isInputOnly
+            self._is_output = not msg.is_input_only
         old_state = self._state
         self._state = new_state
 
@@ -124,9 +131,10 @@ class DigitalIO(object):
         @param timeout: Seconds to wait for the io to reflect command.
                         If 0, just command once and return. [0]
         """
+
         if not self._is_output:
-            raise IOError(errno.EACCES, "Component is not an output [%s: %s]" %
-                (self._component_type, self._id))
+            raise IOError(errno.EACCES, f'Component is not an output [{self._component_type}: {self._id}]')
+        
         cmd = DigitalOutputCommand()
         cmd.name = self._id
         cmd.value = value
@@ -134,9 +142,10 @@ class DigitalIO(object):
 
         if not timeout == 0:
             intera_dataflow.wait_for(
+                self._node,
                 test=lambda: self.state == value,
                 timeout=timeout,
                 rate=100,
-                timeout_msg=("Failed to command digital io to: %r" % (value,)),
-                body=lambda: self._pub_output.publish(cmd)
+                timeout_msg=(f'Failed to command digital io to: {value}'),
+                body=lambda: self._pub_output.publish(cmd),
             )

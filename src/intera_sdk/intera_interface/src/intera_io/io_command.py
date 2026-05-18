@@ -14,6 +14,7 @@
 
 import json
 import rclpy
+import rclpy.node as Node
 
 from intera_core_msgs.msg import IOComponentCommand
 
@@ -22,10 +23,13 @@ class IOCommand(object):
     '''
     Container for a generic IO command
     '''
-    def __init__(self, op, args=None, time=None, now=False):
+    def __init__(self, node: Node, op, args=None, time=None, now=False):
+
+        self._node = node
+
         self.time = rclpy.time.Time() if time is None else time
         if now:
-            self.time = rclpy.time.Time().now()
+            self.time = self._node.get_clock().now()
         self.op = op
         self.args = args if args else {}
 
@@ -46,7 +50,7 @@ class IOCommand(object):
         @rtype: IOComponentCommand
         @return: proper ROS Message to Publish
         """
-        if now == None:       # use time we have OR set to now if we don't have time!
+        if now is None:       # use time we have OR set to now if we don't have time!
             self.time = self.time if not self.time.is_zero() else rospy.Time.now()
         elif now == True:     # set time to now
             self.time = rospy.Time.now()

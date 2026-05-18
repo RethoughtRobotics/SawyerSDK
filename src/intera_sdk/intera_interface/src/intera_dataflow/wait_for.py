@@ -13,11 +13,9 @@
 # limitations under the License.
 
 import errno
-import rospy
+import rclpy
 
-
-def wait_for(test, timeout=1.0, raise_on_error=True, rate=100,
-             timeout_msg="timeout expired", body=None):
+def wait_for(node, test, timeout=1.0, raise_on_error=True, rate=100, timeout_msg="timeout expired", body=None):
     """
     Waits until some condition evaluates to true.
 
@@ -28,13 +26,15 @@ def wait_for(test, timeout=1.0, raise_on_error=True, rate=100,
     @param timout_msg: message to supply to the timeout exception
     @param body: optional function to execute while waiting
     """
-    max_iters = rate*timeout
-    rate = rospy.Rate(rate)
+
+    interval = 1.0 / rate
+    max_iters = int(timeout * rate)
     notimeout = (timeout < 0.0) or timeout == float("inf")
     iters = 0
+
     while not test():
         iters += 1
-        if rospy.is_shutdown():
+        if not rclpy.ok():
             if raise_on_error:
                 raise OSError(errno.ESHUTDOWN, "ROS Shutdown")
             return False
@@ -44,5 +44,5 @@ def wait_for(test, timeout=1.0, raise_on_error=True, rate=100,
             return False
         if callable(body):
             body()
-        rate.sleep()
+        rclpy.spin_once(node, timeout_sec=interval)
     return True

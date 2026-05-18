@@ -15,7 +15,8 @@ from __future__ import absolute_import
 
 import json
 
-import rospy
+import rclpy
+import rclpy.node as Node
 
 from sensor_msgs.msg import Image
 from intera_core_msgs.msg import IONodeConfiguration

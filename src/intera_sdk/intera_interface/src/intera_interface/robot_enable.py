@@ -19,18 +19,15 @@ import sys
 
 from threading import Lock
 
-import rospy
+import rclpy
+from rclpy.node import Node
 
-from std_msgs.msg import (
-    Bool,
-    Empty,
-)
+from std_msgs.msg import Bool as Bool
+from std_msgs.msg import Empty as Empty
 
 import intera_dataflow
+from intera_core_msgs.msg import RobotAssemblyState
 
-from intera_core_msgs.msg import (
-    RobotAssemblyState,
-)
 from . import settings
 
 
@@ -46,7 +43,7 @@ class RobotEnable(object):
 
     param_lock = Lock()
 
-    def __init__(self, versioned=False):
+    def __init__(self, node: Node, versioned=False):
         """
         Version checking capable constructor.
 
@@ -63,18 +60,17 @@ class RobotEnable(object):
         """
         self._state = None
         state_topic = 'robot/state'
-        self._state_sub = rospy.Subscriber(state_topic,
-                                           RobotAssemblyState,
-                                           self._state_callback
-                                           )
+        self._node = node
+        self._state_sub = self._node.create_subscription(RobotAssemblyState, state_topic, self._state_callback, 10)
+
         if versioned and not self.version_check():
             sys.exit(1)
 
         intera_dataflow.wait_for(
-            lambda: not self._state is None,
+            self._node,
+            lambda: self._state is not None,
             timeout=5.0,
-            timeout_msg=("Failed to get robot state on %s" %
-            (state_topic,)),
+            timeout_msg=(f'Failed to get robot state on {state_topic}'),
         )
 
     def _state_callback(self, msg):
@@ -82,17 +78,17 @@ class RobotEnable(object):
 
     def _toggle_enabled(self, status):
 
-        pub = rospy.Publisher('robot/set_super_enable', Bool,
-                              queue_size=10)
-
+        pub = self._node.create_publisher(Bool, 'robot/set_super_enable', 10)
+        
         intera_dataflow.wait_for(
+            self._node,
             test=lambda: self._state.enabled == status,
-            timeout=5.0,
-            timeout_msg=("Failed to %sable robot" %
-                         ('en' if status else 'dis',)),
-            body=lambda: pub.publish(status),
+            timeout=2.0 if status else 5.0,
+            timeout_msg=f"Failed to {'en' if status else 'dis'}able robot",
+            body=lambda: pub.publish(Bool(data=status)),
         )
-        rospy.loginfo("Robot %s", ('Enabled' if status else 'Disabled'))
+
+        self._node.get_logger().info(f"Robot {'Enabled' if status else 'Disabled'}")
 
     def state(self):
         """
@@ -108,8 +104,8 @@ class RobotEnable(object):
         Enable all joints
         """
         if self._state.stopped:
-            rospy.loginfo("Robot Stopped: Attempting Reset...")
-            self.reset()
+            self._node.get_logger().info('Robot Stopped: Attempting Reset...')
+            self.reset(self._node)
         self._toggle_enabled(True)
 
     def disable(self):
@@ -139,34 +135,39 @@ and resolvable. For more information please visit:
 http://sdk.rethinkrobotics.com/intera/SDK_Shell
 """
 
+        def is_reset():
+            return (
+                not self._state.enabled
+                and not self._state.stopped
+                and not self._state.error
+                and self._state.estop_button == 0
+                and self._state.estop_source == 0
+            )
+        
+        pub = self._node.create_publisher(Empty, 'robot/set_super_reset', 10)
 
-        is_reset = lambda: (self._state.stopped == False and
-                            self._state.error == False and
-                            self._state.estop_button == 0 and
-                            self._state.estop_source == 0)
-        pub = rospy.Publisher('robot/set_super_reset', Empty, queue_size=10)
+        if self._state.stopped and self._state.estop_button == RobotAssemblyState.ESTOP_BUTTON_PRESSED:
+            self._node.get_logger().error(error_estop)
+            raise IOError(errno.EREMOTEIO, 'Failed to Reset: E-Stop Engaged')
 
-        if (not self._state.stopped):
-            rospy.logfatal(error_not_stopped)
-            raise IOError(errno.EREMOTEIO, "Failed to Reset due to lack of Error State.")
+        if not self._state.stopped:
+            self._node.get_logger().error(error_not_stopped)
+            raise IOError(errno.EREMOTEIO, 'Failed to Reset due to lack of Error State.')
 
-        if (self._state.stopped and
-              self._state.estop_button == RobotAssemblyState.ESTOP_BUTTON_PRESSED):
-            rospy.logfatal(error_estop)
-            raise IOError(errno.EREMOTEIO, "Failed to Reset: E-Stop Engaged")
-
-        rospy.loginfo("Resetting robot...")
+        self._node.get_logger().info('Resetting robot...')
         try:
             intera_dataflow.wait_for(
+                node=self._node,
                 test=is_reset,
                 timeout=5.0,
                 timeout_msg=error_env,
-                body=pub.publish
+                body=lambda: pub.publish(Empty()),
             )
         except OSError as e:
             if e.errno == errno.ETIMEDOUT:
-                if self._state.error == True and self._state.stopped == False:
-                    rospy.logwarn(error_nonfatal)
+                
+                if self._state.error and not self._state.stopped:
+                    self._node.get_logger().warning(error_nonfatal)
                     return False
             raise
 
@@ -175,12 +176,14 @@ http://sdk.rethinkrobotics.com/intera/SDK_Shell
         Simulate an e-stop button being pressed.  Robot must be reset to clear
         the stopped state.
         """
-        pub = rospy.Publisher('robot/set_super_stop', Empty, queue_size=10)
+        pub = self._node.create_publisher(Empty, 'robot/set_super_stop', 10)
+
         intera_dataflow.wait_for(
-            test=lambda: self._state.stopped == True,
+            self._node,
+            test=lambda: self._state.stopped,
             timeout=5.0,
             timeout_msg="Failed to stop the robot",
-            body=pub.publish,
+            body=lambda: pub.publish(Empty()),
         )
 
     def version_check(self):
@@ -195,32 +198,44 @@ http://sdk.rethinkrobotics.com/intera/SDK_Shell
         @rtype: bool
         @return: Returns True if SDK version is compatible with robot Version, False otherwise
         """
-        param_name = "/manifest/robot_software/version/HLR_VERSION_STRING"
+        param_name = "manifest.robot_software.version.HLR_VERSION_STRING"
         sdk_version = settings.SDK_VERSION
 
         # get local lock for rosparam threading bug
         with self.__class__.param_lock:
-            robot_version = rospy.get_param(param_name, None)
+            robot_version = self._node.declare_parameter(param_name, None).value
+
         if not robot_version:
-            rospy.logwarn("RobotEnable: Failed to retrieve robot version "
-                          "from rosparam: %s\n"
-                          "Verify robot state and connectivity "
-                          "(i.e. ROS_MASTER_URI)", param_name)
+            self._node.get_logger().warning("RobotEnable: Failed to retrieve robot version "
+                                         f"from rosparam: {param_name}\n"
+                                         "Verify robot state and connectivity "
+                                         "(i.e. ROS_MASTER_URI)")
             return False
+
         else:
+            
             # parse out first 3 digits of robot version tag
             pattern = ("^([0-9]+)\.([0-9]+)\.([0-9]+)")
             match = re.search(pattern, robot_version)
+
             if not match:
-                rospy.logwarn("RobotEnable: Invalid robot version: %s",
-                              robot_version)
+
+                self._node.get_logger().warning(f"RobotEnable: Invalid version: {robot_version}")
+
                 return False
-            robot_version = match.string[match.start(1):match.end(3)]
+            
+            robot_version = match.group(0)
+
             if robot_version not in settings.VERSIONS_SDK2ROBOT[sdk_version]:
-                errstr_version = """RobotEnable: Software Version Mismatch.
-Robot Software version (%s) does not match local SDK version (%s). Please
-Update your Robot Software. \
-See: http://sdk.rethinkrobotics.com/intera/Software_Update"""
-                rospy.logerr(errstr_version, robot_version, sdk_version)
+                
+                errstr_version = f"""RobotEnable: Software Version Mismatch.
+Robot Software version ({robot_version}) does not match local SDK version ({sdk_version}).
+
+Please update your Robot Software.
+See:
+http://sdk.rethinkrobotics.com/intera/Software_Update
+"""
+                self._node.get_logger().error(errstr_version)
                 return False
+            
         return True
