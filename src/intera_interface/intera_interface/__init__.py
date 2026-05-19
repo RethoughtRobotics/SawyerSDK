@@ -23,7 +23,8 @@ from .head import Head as Head
 from .head_display import HeadDisplay as HeadDisplay
 
 # from .joint_limits import JointLimits
-# from .lights import Lights
+from .lights import Lights as Lights
+
 # from .limb import Limb
 from .navigator import Navigator as Navigator
 from .robot_enable import RobotEnable as RobotEnable

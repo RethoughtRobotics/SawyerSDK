@@ -27,6 +27,7 @@ setup(
             'head_wobbler = intera_examples.head_wobbler:main',
             'head_display_image = intera_examples.head_display_image:main',
             'navigator_io = intera_examples.navigator_io:main',
+            'lights_blink = intera_examples.lights_blink:main',
         ],
     },
 )

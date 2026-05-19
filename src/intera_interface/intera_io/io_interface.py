@@ -47,11 +47,11 @@ class IOInterface(object):
         self.config_changed = intera_dataflow.Signal()
         self.state_changed = intera_dataflow.Signal()
 
-        qos = QoSProfile(
-            reliability=ReliabilityPolicy.BEST_EFFORT,
+        state_qos = QoSProfile(
+            reliability=ReliabilityPolicy.RELIABLE,
             history=HistoryPolicy.KEEP_LAST,
             depth=1,
-            durability=DurabilityPolicy.VOLATILE,
+            durability=DurabilityPolicy.TRANSIENT_LOCAL,
         )
 
         config_qos = QoSProfile(
@@ -67,9 +67,11 @@ class IOInterface(object):
             config_msg_type, self._path + '/config', self.handle_config, config_qos
         )
 
-        self._state_sub = self._node.create_subscription(status_msg_type, self._path + '/state', self.handle_state, qos)
+        self._state_sub = self._node.create_subscription(
+            status_msg_type, self._path + '/state', self.handle_state, state_qos
+        )
 
-        self._command_pub = self._node.create_publisher(IOComponentCommand, self._path + '/command', qos)
+        self._command_pub = self._node.create_publisher(IOComponentCommand, self._path + '/command', state_qos)
 
         # Wait for the config to be populated
         intera_dataflow.wait_for(
@@ -172,30 +174,12 @@ class IOInterface(object):
                 self.load_state(self.ports, self.state.ports)
                 self.load_state(self.signals, self.state.signals)
 
-    def publish_command(self, op, args, timeout=2.0):
-        """
-        publish on the command topic
-        return true if the command is acknowleged within the timeout
-        """
-        cmd_time = rclpy.time.Time()
-        self.cmd_times.append(cmd_time)
-        self.cmd_times = self.cmd_times[-100:]  # cache last 100 cmd timestamps
-        cmd_msg = IOComponentCommand(time=cmd_time, op=op, args=json.dumps(args))
-        self._node.get_logger().debug(f'publish_command {cmd_msg.op} {cmd_msg.args}')
+    def publish_command(self, op, args, timeout=None):
+        cmd_time = self._node.get_clock().now().to_msg()
 
-        if timeout is not None:
-            timeout_time = self._node.get_clock().now() + rclpy.duration.Duration(seconds=timeout)
-            while rclpy.ok():
-                self._command_pub.publish(cmd_msg)
-                if self.is_state_valid():
-                    if cmd_time in self.state.commands:
-                        self._node.get_logger().debug(f'command {cmd_msg.op} acknowleged')
-                        return True
-                self._node.get_clock().sleep_for(rclpy.duration.Duration(seconds=0.1))
-                if timeout_time < self._node.get_clock().now():
-                    self._node.get_logger().warn('Timed out waiting for command acknowlegment...')
-                    break
-            return False
+        cmd_msg = IOComponentCommand(time=cmd_time, op=op, args=json.dumps(args))
+
+        self._command_pub.publish(cmd_msg)
         return True
 
     @staticmethod
