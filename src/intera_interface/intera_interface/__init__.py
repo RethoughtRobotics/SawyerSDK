@@ -19,19 +19,30 @@ from .digital_io import DigitalIO as DigitalIO
 # from .clicksmart_plate import SimpleClickSmartGripper
 # from .gripper_factory import get_current_gripper_interface
 # from .cuff import Cuff
-# from .head import Head
-# from .head_display import HeadDisplay
+from .head import Head as Head
+from .head_display import HeadDisplay as HeadDisplay
+
 # from .joint_limits import JointLimits
 # from .lights import Lights
 # from .limb import Limb
 # from .navigator import Navigator
 from .robot_enable import RobotEnable as RobotEnable
 from .robot_params import RobotParams as RobotParams
-# from .settings import (
-#     CHECK_VERSION,
-#     HEAD_PAN_ANGLE_TOLERANCE,
-#     JOINT_ANGLE_TOLERANCE,
-#     SDK_VERSION,
-#     VERSIONS_SDK2GRIPPER,
-#     VERSIONS_SDK2ROBOT,
-# )
+from .settings import (
+    CHECK_VERSION as CHECK_VERSION,
+)
+from .settings import (
+    HEAD_PAN_ANGLE_TOLERANCE as HEAD_PAN_ANGLE_TOLERANCE,
+)
+from .settings import (
+    JOINT_ANGLE_TOLERANCE as JOINT_ANGLE_TOLERANCE,
+)
+from .settings import (
+    SDK_VERSION as SDK_VERSION,
+)
+from .settings import (
+    VERSIONS_SDK2GRIPPER as VERSIONS_SDK2GRIPPER,
+)
+from .settings import (
+    VERSIONS_SDK2ROBOT as VERSIONS_SDK2ROBOT,
+)
