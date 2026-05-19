@@ -13,4 +13,4 @@
 # limitations under the License.
 
 from .io_command import IOCommand as IOCommand
-# from .io_interface import IODeviceInterface as IODeviceInterface
+from .io_interface import IODeviceInterface as IODeviceInterface

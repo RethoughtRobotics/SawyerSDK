@@ -25,7 +25,7 @@ from .head_display import HeadDisplay as HeadDisplay
 # from .joint_limits import JointLimits
 # from .lights import Lights
 # from .limb import Limb
-# from .navigator import Navigator
+from .navigator import Navigator as Navigator
 from .robot_enable import RobotEnable as RobotEnable
 from .robot_params import RobotParams as RobotParams
 from .settings import (

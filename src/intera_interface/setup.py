@@ -23,6 +23,6 @@ setup(
         ],
     },
     entry_points={
-        'console_scripts': ['enable_robot = intera_interface.enable_robot:main'],
+        'console_scripts': [],
     },
 )
