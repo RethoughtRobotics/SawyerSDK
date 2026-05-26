@@ -19,6 +19,7 @@ from copy import deepcopy
 
 import intera_dataflow
 import rclpy
+from geometry_msgs.msg import Pose, PoseStamped
 from intera_core_msgs.msg import (
     CollisionDetectionState,
     EndpointState,
@@ -29,7 +30,7 @@ from intera_core_msgs.srv import SolvePositionFK, SolvePositionIK
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, ReliabilityPolicy
 from sensor_msgs.msg import JointState
-from std_msgs.msg import Float64
+from std_msgs.msg import Float64, Header
 
 from . import settings
 from .robot_params import RobotParams
@@ -107,14 +108,13 @@ class Limb(object):
 
         self._pub_speed_ratio = self._node.create_publisher(Float64, ns + 'set_speed_ratio', speed_qos)
 
-        queue_size = None if synchronous_pub else 1
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
 
             joint_qos = rclpy.QoSProfile(
                 reliability=ReliabilityPolicy.RELIABLE,
                 history=HistoryPolicy.KEEP_LAST,
-                depth=queue_size,
+                depth=1,
                 durability=DurabilityPolicy.VOLATILE,
             )
 
@@ -397,7 +397,7 @@ class Limb(object):
         @type timeout: float
         @param timeout: timeout in seconds
         """
-        self._pub_joint_cmd_timeout.publish(Float64(timeout))
+        self._pub_joint_cmd_timeout.publish(Float64(data=timeout))
 
     def exit_control_mode(self, timeout=0.2):
         """
@@ -425,7 +425,7 @@ class Limb(object):
         @param speed: ratio of maximum joint speed for execution
                       default= 0.3; range= [0.0-1.0]
         """
-        self._pub_speed_ratio.publish(Float64(speed))
+        self._pub_speed_ratio.publish(Float64(data=speed))
 
     def set_joint_trajectory(self, names, positions, velocities, accelerations):
         """
@@ -454,7 +454,7 @@ class Limb(object):
         self._command_msg.velocity = velocities
         self._command_msg.acceleration = accelerations
         self._command_msg.mode = JointCommand.TRAJECTORY_MODE
-        self._command_msg.header.stamp = self._node.get_clock().now()
+        self._command_msg.header.stamp = self._node.get_clock().now().to_msg()
         self._pub_joint_cmd.publish(self._command_msg)
 
     def set_joint_positions(self, positions):
@@ -476,7 +476,7 @@ class Limb(object):
         self._command_msg.names = positions.keys()
         self._command_msg.position = positions.values()
         self._command_msg.mode = JointCommand.POSITION_MODE
-        self._command_msg.header.stamp = self._node.get_clock().now()
+        self._command_msg.header.stamp = self._node.get_clock().now().to_msg()
         self._pub_joint_cmd.publish(self._command_msg)
 
     def set_joint_velocities(self, velocities):
@@ -527,7 +527,7 @@ class Limb(object):
                       default= 0.3; range= [0.0-1.0]
         """
         try:
-            neutral_pose = self._node.get_parameter('named_poses/{0}/poses/neutral'.format(self.name)).value
+            neutral_pose = self._node.get_parameter('named_poses.{0}.poses.neutral'.format(self.name)).value
         except KeyError:
             self._node.get_logger().error(('Get neutral pose failed, arm: "{0}".').format(self.name))
             return
@@ -579,149 +579,154 @@ class Limb(object):
             body=lambda: self.set_joint_positions(positions),
         )
 
-    # def ik_request(
-    #     self,
-    #     pose,
-    #     end_point='right_hand',
-    #     joint_seed=None,
-    #     nullspace_goal=None,
-    #     nullspace_gain=0.4,
-    #     allow_collision=False,
-    # ):
-    #     """
-    #     Inverse Kinematics request sent to IK Service
+    def ik_request(
+        self,
+        pose,
+        end_point='right_hand',
+        joint_seed=None,
+        nullspace_goal=None,
+        nullspace_gain=0.4,
+        allow_collision=False,
+    ):
+        """
+        Inverse Kinematics request sent to IK Service
 
-    #     @type pose: geometry_msgs.Pose
-    #     @param pose: Cartesian pose of the end point
-    #     @type end_point: string
-    #     @param end_point: name of the end point (should be in URDF)
-    #     @type joint_seed: dict({str:float})
-    #     @param joint_seed: the joint angles for the initial IK guess (optional)
-    #     @type nullspace_goal: dict({str:float})
-    #     @param nullspace_goal: desired joints, or subset of joints, to bias the solver (optional)
-    #     @type nullspace_gain: double
-    #     @param nullspace_gain: gain used to bias toward the nullspace goal [0.0, 1.0] (optional)
-    #     @type allow_collision: bool
-    #     @param allow_collision: does not check if Ik solution is in collision
-    #     @rtype: dict({str:float})
-    #     @return: valid joint positions if exists.  False if no solution is found.
-    #     """
-    #     if not isinstance(pose, Pose):
-    #         self._node.get_logger().error('pose is not of type geometry_msgs.msgs.Pose')
-    #         return False
+        @type pose: geometry_msgs.Pose
+        @param pose: Cartesian pose of the end point
+        @type end_point: string
+        @param end_point: name of the end point (should be in URDF)
+        @type joint_seed: dict({str:float})
+        @param joint_seed: the joint angles for the initial IK guess (optional)
+        @type nullspace_goal: dict({str:float})
+        @param nullspace_goal: desired joints, or subset of joints, to bias the solver (optional)
+        @type nullspace_gain: double
+        @param nullspace_gain: gain used to bias toward the nullspace goal [0.0, 1.0] (optional)
+        @type allow_collision: bool
+        @param allow_collision: does not check if Ik solution is in collision
+        @rtype: dict({str:float})
+        @return: valid joint positions if exists.  False if no solution is found.
+        """
+        if not isinstance(pose, Pose):
+            self._node.get_logger().error('pose is not of type geometry_msgs.msgs.Pose')
+            return False
 
-    #     # Add desired pose for inverse kinematics
-    #     ikreq = SolvePositionIKRequest()
-    #     hdr = Header(stamp=self._node.get_clock().now(), frame_id='base')
-    #     ikreq.pose_stamp.append(PoseStamped(header=hdr, pose=pose))
-    #     ikreq.tip_names.append(end_point)
+        # Add desired pose for inverse kinematics
+        ikreq = SolvePositionIK.Request()
+        hdr = Header(stamp=self._node.get_clock().now().to_msg(), frame_id='base')
+        ikreq.pose_stamp.append(PoseStamped(header=hdr, pose=pose))
+        ikreq.tip_names.append(end_point)
 
-    #     # The joint seed is where the IK position solver starts its optimization
-    #     if joint_seed is not None:
-    #         ikreq.seed_mode = ikreq.SEED_USER
-    #         seed = JointState()
-    #         seed.name = joint_seed.keys()
-    #         seed.position = joint_seed.values()
-    #         ikreq.seed_angles.append(seed)
+        # The joint seed is where the IK position solver starts its optimization
+        if joint_seed is not None:
+            ikreq.seed_mode = ikreq.SEED_USER
+            seed = JointState()
+            seed.name = list(joint_seed.keys())
+            seed.position = list(joint_seed.values())
+            ikreq.seed_angles.append(seed)
 
-    #     # Once the primary IK task is solved, the solver will then try to bias the
-    #     # the joint angles toward the goal joint configuration. The null space is
-    #     # the extra degrees of freedom the joints can move without affecting the
-    #     # primary IK task.
-    #     if nullspace_goal is not None:
-    #         ikreq.use_nullspace_goal.append(True)
-    #         # The nullspace goal can either be the full set or subset of joint angles
-    #         goal = JointState()
-    #         goal.names = nullspace_goal.keys()
-    #         goal.position = nullspace_goal.values()
-    #         ikreq.nullspace_goal.append(goal)
-    #         # The gain used to bias toward the nullspace goal. Must be [0.0, 1.0]
-    #         # If empty, the default gain of 0.4 will be used
-    #         ikreq.nullspace_gain.append(nullspace_gain)
+        # Once the primary IK task is solved, the solver will then try to bias the
+        # the joint angles toward the goal joint configuration. The null space is
+        # the extra degrees of freedom the joints can move without affecting the
+        # primary IK task.
+        if nullspace_goal is not None:
+            ikreq.use_nullspace_goal.append(True)
+            # The nullspace goal can either be the full set or subset of joint angles
+            goal = JointState()
+            goal.name = list(nullspace_goal.keys())
+            goal.position = list(nullspace_goal.values())
+            ikreq.nullspace_goal.append(goal)
+            # The gain used to bias toward the nullspace goal. Must be [0.0, 1.0]
+            # If empty, the default gain of 0.4 will be used
+            ikreq.nullspace_gain.append(nullspace_gain)
 
-    #     future = self._iksvc.call_async(ikreq)
+        future = self._iksvc.call_async(ikreq)
 
-    #     rclpy.spin_until_future_complete(self._node, future)
+        rclpy.spin_until_future_complete(self._node, future)
 
-    #     try:
-    #         resp = future.result()
-    #     except (rospy.ServiceException, rospy.ROSException) as e:
-    #         self._node.get_logger().error(f'IK Service call failed: {e}')
-    #         return False
-    #     limb_joints = {}
-    #     # Check if result valid, and type of seed ultimately used to get solution
-    #     if resp.result_type[0] > 0 or (allow_collision and resp.result_type[0] == resp.IK_IN_COLLISION):
-    #         # Format solution into Limb API-compatible dictionary
-    #         limb_joints = dict(zip(resp.joints[0].name, resp.joints[0].position))
-    #     else:
-    #         self._node.get_logger().error('INVALID POSE - No Valid Joint Solution Found.')
-    #         return False
-    #     return limb_joints
+        try:
+            resp = future.result()
+        except Exception as e:
+            self._node.get_logger().error(f'IK Service call failed: {e}')
+            return False
+        limb_joints = {}
+        # Check if result valid, and type of seed ultimately used to get solution
+        if resp.result_type[0] > 0 or (allow_collision and resp.result_type[0] == resp.IK_IN_COLLISION):
+            # Format solution into Limb API-compatible dictionary
+            limb_joints = dict(zip(resp.joints[0].name, resp.joints[0].position))
+        else:
+            self._node.get_logger().error('INVALID POSE - No Valid Joint Solution Found.')
+            return False
+        return limb_joints
 
-    # def fk_request(self, joint_angles, end_point='right_hand'):
-    #     """
-    #     Forward Kinematics request sent to FK Service
+    def fk_request(self, joint_angles, end_point='right_hand'):
+        """
+        Forward Kinematics request sent to FK Service
 
-    #     @type joint_angles: dict({str:float})
-    #     @param joint_angles: the arm's joint positions
-    #     @type end_point: string
-    #     @param end_point: name of the end point (should be in URDF)
-    #     @return: Forward Kinematics response from FK service
-    #     """
-    #     fkreq = SolvePositionFKRequest()
-    #     # Add desired pose for forward kinematics
-    #     joints = JointState()
-    #     joints.name = joint_angles.keys()
-    #     joints.position = joint_angles.values()
-    #     fkreq.configuration.append(joints)
-    #     # Request forward kinematics from base to end_point
-    #     fkreq.tip_names.append(end_point)
-    #     try:
-    #         resp = self._fksvc(fkreq)
-    #     except (rospy.ServiceException, rospy.ROSException) as e:
-    #         self._node.get_logger().error(f'FK Service call failed: {e}')
-    #         return False
-    #     return resp
+        @type joint_angles: dict({str:float})
+        @param joint_angles: the arm's joint positions
+        @type end_point: string
+        @param end_point: name of the end point (should be in URDF)
+        @return: Forward Kinematics response from FK service
+        """
+        fkreq = SolvePositionFK.Request()
+        # Add desired pose for forward kinematics
+        joints = JointState()
+        joints.name = list(joint_angles.keys())
+        joints.position = list(joint_angles.values())
+        fkreq.configuration.append(joints)
+        # Request forward kinematics from base to end_point
+        fkreq.tip_names.append(end_point)
 
-    # def joint_angles_to_cartesian_pose(self, joint_angles, end_point='right_hand'):
-    #     """
-    #     Convert joint angles to a Cartesian Pose. Calls FK service
+        future = self._fksvc.call_async(fkreq)
 
-    #     @type joint_angles: dict({str:float})
-    #     @param joint_angles: the arm's joint positions
-    #     @type end_point: string
-    #     @param end_point: name of the end point (should be in URDF)
-    #     @rtype: geometry_msgs.Pose
-    #     @return: cartesian pose associated with joint state
-    #     """
-    #     resp = self.fk_request(joint_angles, end_point)
+        rclpy.spin_until_future_complete(self._node, future)
 
-    #     if resp is None:
-    #         self._node.get_logger().error('Failed to get cartesian pose - check FK server.')
-    #         return None
-    #     if not resp.isValid[0]:
-    #         self._node.get_logger().info('INVALID JOINTS - No Cartesian Solution Found.')
-    #         return None
-    #     return resp.pose_stamp[0].pose
+        try:
+            resp = self._fksvc(fkreq)
+        except Exception as e:
+            self._node.get_logger().error(f'FK Service call failed: {e}')
+            return False
+        return resp
 
-    # def fk_request_in_collision(self, joint_angles, end_point='right_hand'):
-    #     """
-    #     Checks if the arm will be in collision with these joint angles.
-    #     Calls FK service
+    def joint_angles_to_cartesian_pose(self, joint_angles, end_point='right_hand'):
+        """
+        Convert joint angles to a Cartesian Pose. Calls FK service
 
-    #     @type joint_angles: dict({str:float})
-    #     @param joint_angles: the arm's joint positions
-    #     @type end_point: string
-    #     @param end_point: name of the end point (should be in URDF)
-    #     @type pose: geometry_msgs.Pose
-    #     @rtype: bool
-    #     @return: True if in collision
-    #     """
-    #     resp = self.fk_request(joint_angles, end_point)
-    #     if resp is None:
-    #         self._node.get_logger().error('Failed to get cartesian pose - check FK server.')
-    #         return True
-    #     if not resp.isValid[0]:
-    #         self._node.get_logger().info('INVALID JOINTS - No Cartesian Solution Found.')
-    #         return True
-    #     return resp.inCollision[0]
+        @type joint_angles: dict({str:float})
+        @param joint_angles: the arm's joint positions
+        @type end_point: string
+        @param end_point: name of the end point (should be in URDF)
+        @rtype: geometry_msgs.Pose
+        @return: cartesian pose associated with joint state
+        """
+        resp = self.fk_request(joint_angles, end_point)
+
+        if resp is None:
+            self._node.get_logger().error('Failed to get cartesian pose - check FK server.')
+            return None
+        if not resp.isValid[0]:
+            self._node.get_logger().info('INVALID JOINTS - No Cartesian Solution Found.')
+            return None
+        return resp.pose_stamp[0].pose
+
+    def fk_request_in_collision(self, joint_angles, end_point='right_hand'):
+        """
+        Checks if the arm will be in collision with these joint angles.
+        Calls FK service
+
+        @type joint_angles: dict({str:float})
+        @param joint_angles: the arm's joint positions
+        @type end_point: string
+        @param end_point: name of the end point (should be in URDF)
+        @type pose: geometry_msgs.Pose
+        @rtype: bool
+        @return: True if in collision
+        """
+        resp = self.fk_request(joint_angles, end_point)
+        if resp is None:
+            self._node.get_logger().error('Failed to get cartesian pose - check FK server.')
+            return True
+        if not resp.isValid[0]:
+            self._node.get_logger().info('INVALID JOINTS - No Cartesian Solution Found.')
+            return True
+        return resp.inCollision[0]
