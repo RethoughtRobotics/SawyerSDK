@@ -15,7 +15,7 @@
 import json
 
 import intera_dataflow
-import rclpy
+from builtin_interfaces.msg import Duration
 from intera_core_msgs.msg import IOComponentCommand, IONodeStatus
 from intera_io import IOCommand, IODeviceInterface
 from rclpy.node import Node
@@ -274,7 +274,7 @@ class SimpleClickSmartGripper(object):
             # TODO: use cmd acknowlegment timestamp, not hard-coded delay
             delay = 3.0
 
-            delay_time = self._node.get_clock().now() + rclpy.duration.Duration(seconds=delay)
+            delay_time = self._node.get_clock().now() + Duration(sec=int(delay), nanosec=int(delay % 1) * 1e-9)
 
             intera_dataflow.wait_for(
                 lambda: (self._node.get_clock().now() > delay_time and (self.is_ready() or self.needs_init())),

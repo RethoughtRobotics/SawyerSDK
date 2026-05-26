@@ -13,19 +13,16 @@
 # limitations under the License.
 
 # from .camera import Cameras
+from .clicksmart_plate import SimpleClickSmartGripper as SimpleClickSmartGripper
+from .cuff import Cuff as Cuff
 from .digital_io import DigitalIO as DigitalIO
-
-# from .gripper import Gripper
-# from .clicksmart_plate import SimpleClickSmartGripper
-# from .gripper_factory import get_current_gripper_interface
-# from .cuff import Cuff
+from .gripper import Gripper as Gripper
+from .gripper_factory import get_current_gripper_interface as get_current_gripper_interface
 from .head import Head as Head
 from .head_display import HeadDisplay as HeadDisplay
-
-# from .joint_limits import JointLimits
+from .joint_limits import JointLimits as JointLimits
 from .lights import Lights as Lights
-
-# from .limb import Limb
+from .limb import Limb as Limb
 from .navigator import Navigator as Navigator
 from .robot_enable import RobotEnable as RobotEnable
 from .robot_params import RobotParams as RobotParams
