@@ -25,6 +25,7 @@ setup(
     entry_points={
         'console_scripts': [
             'enable_robot = intera_tools.enable_robot:main',
+            'joint_trajectory_action_server = intera_tools.joint_trajectory_action_server:main',
         ],
     },
 )

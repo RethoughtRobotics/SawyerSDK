@@ -30,6 +30,7 @@ import numpy as np
 import rclpy
 from builtin_interfaces.msg import Duration
 from control_msgs.action import FollowJointTrajectory
+from rcl_interfaces.msg import SetParametersResult
 from rclpy.action import ActionServer
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.node import Node
@@ -46,9 +47,17 @@ from . import bezier, minjerk
 
 
 class JointTrajectoryActionServer(object):
-    def __init__(self, node: Node, limb, reconfig_server, rate=100.0, mode='position_w_id', interpolation='minjerk'):
-        self._dyn = reconfig_server
+    def __init__(self, node: Node, limb, rate=100.0, mode='position_w_id', interpolation='minjerk'):
+        self._dyn = self._load_params(node)
         self._node = node
+
+        def _on_set_parameters(params):
+            for param in params:
+                if param.name in self._dyn:
+                    self._dyn[param.name] = param.value
+            return SetParametersResult(successful=True)
+
+        node.add_on_set_parameters_callback(_on_set_parameters)
         self._ns = 'robot/limb/' + limb
         self._fjt_ns = self._ns + '/follow_joint_trajectory'
 
@@ -57,7 +66,7 @@ class JointTrajectoryActionServer(object):
             FollowJointTrajectory,
             self._fjt_ns,
             execute_callback=self._on_trajectory_action,
-            callback_group=ReentrantCallbackGroup,
+            callback_group=ReentrantCallbackGroup(),
         )
 
         self._action_name = self._node.get_name()
@@ -74,7 +83,6 @@ class JointTrajectoryActionServer(object):
             )
             return
 
-        self._server.start()
         self._alive = True
         # Action Feedback/Result
         self._fdbk = FollowJointTrajectory.Feedback()
@@ -104,6 +112,34 @@ class JointTrajectoryActionServer(object):
         msg.data = int(self._control_rate)
         self._pub_rate.publish(msg)
 
+    def _load_params(self, node):
+        def _param(name, default):
+            if node.has_parameter(name):
+                return node.get_parameter(name).value
+            return node.declare_parameter(name, default).value
+
+        params = {}
+        params['goal_time'] = _param('goal_time', 1.5)
+        params['stopped_velocity_tolerance'] = _param('stopped_velocity_tolerance', 0.5)
+        joints = (
+            'right_j0',
+            'right_j1',
+            'right_j2',
+            'right_j3',
+            'right_j4',
+            'right_j5',
+            'right_j6',
+        )
+
+        for jnt in joints:
+            params[jnt + '_trajectory'] = _param(jnt + '_trajectory', -1.0)
+            params[jnt + '_goal'] = _param(jnt + '_goal', -1.0)
+            params[jnt + '_kp'] = _param(jnt + '_kp', 2.0)
+            params[jnt + '_ki'] = _param(jnt + '_ki', 0.0)
+            params[jnt + '_kd'] = _param(jnt + '_kd', 0.0)
+
+        return params
+
     def robot_is_enabled(self):
         return self._enable.state().enabled
 
@@ -118,11 +154,11 @@ class JointTrajectoryActionServer(object):
 
         # Goal time tolerance - time buffer allowing goal constraints to be met
         if goal.goal_time_tolerance:
-            self._goal_time = goal.goal_time_tolerance.to_sec()
+            self._goal_time = goal.goal_time_tolerance.sec + goal.goal_time_tolerance.nanosec * 1e-9
         else:
-            self._goal_time = self._dyn.config['goal_time']
+            self._goal_time = self._dyn['goal_time']
         # Stopped velocity tolerance - max velocity at end of execution
-        self._stopped_velocity = self._dyn.config['stopped_velocity_tolerance']
+        self._stopped_velocity = self._dyn['stopped_velocity_tolerance']
 
         # Path execution and goal tolerances per joint
         for jnt in joint_names:
@@ -134,7 +170,7 @@ class JointTrajectoryActionServer(object):
                 goal_handle.abort()
                 return
             # Path execution tolerance
-            path_error = self._dyn.config[jnt + '_trajectory']
+            path_error = self._dyn[jnt + '_trajectory']
             if goal.path_tolerance:
                 for tolerance in goal.path_tolerance:
                     if jnt == tolerance.name:
@@ -145,7 +181,7 @@ class JointTrajectoryActionServer(object):
             else:
                 self._path_thresh[jnt] = path_error
             # Goal error tolerance
-            goal_error = self._dyn.config[jnt + '_goal']
+            goal_error = self._dyn[jnt + '_goal']
             if goal.goal_tolerance:
                 for tolerance in goal.goal_tolerance:
                     if jnt == tolerance.name:
@@ -158,9 +194,9 @@ class JointTrajectoryActionServer(object):
 
             # PID gains if executing using the velocity (integral) controller
             if self._mode == 'velocity':
-                self._pid[jnt].set_kp(self._dyn.config[jnt + '_kp'])
-                self._pid[jnt].set_ki(self._dyn.config[jnt + '_ki'])
-                self._pid[jnt].set_kd(self._dyn.config[jnt + '_kd'])
+                self._pid[jnt].set_kp(self._dyn[jnt + '_kp'])
+                self._pid[jnt].set_ki(self._dyn[jnt + '_ki'])
+                self._pid[jnt].set_kd(self._dyn[jnt + '_kd'])
                 self._pid[jnt].initialize()
 
     def _get_current_position(self, joint_names):
@@ -178,12 +214,12 @@ class JointTrajectoryActionServer(object):
         self._fdbk.header.stamp = self._node.get_clock().now().to_msg()
         self._fdbk.joint_names = jnt_names
         self._fdbk.desired = cmd_point
-        self._fdbk.desired.time_from_start = Duration(sec=int(cur_time), nanosec=int(cur_time % 1) * 1e-9)
+        self._fdbk.desired.time_from_start = Duration(sec=int(cur_time), nanosec=int(cur_time % 1 * 1e-9))
         self._fdbk.actual.positions = self._get_current_position(jnt_names)
-        self._fdbk.actual.time_from_start = Duration(sec=int(cur_time), nanosec=int(cur_time % 1) * 1e-9)
+        self._fdbk.actual.time_from_start = Duration(sec=int(cur_time), nanosec=int(cur_time % 1 * 1e-9))
         self._fdbk.error.positions = list(map(operator.sub, self._fdbk.desired.positions, self._fdbk.actual.positions))
-        self._fdbk.error.time_from_start = Duration(sec=int(cur_time), nanosec=int(cur_time % 1) * 1e-9)
-        goal_handle.publish_feedback(self._fdkb)
+        self._fdbk.error.time_from_start = Duration(sec=int(cur_time), nanosec=int(cur_time % 1 * 1e-9))
+        goal_handle.publish_feedback(self._fdbk)
 
     def _command_stop(self, joint_names, joint_angles, start_time, dimensions_dict):
         if self._cuff.cuff_button() or self._limb.has_collided() or not self.robot_is_enabled() or not self._alive:
@@ -194,7 +230,8 @@ class JointTrajectoryActionServer(object):
             self._limb.set_joint_velocities(cmd)
         elif self._mode == 'position' or self._mode == 'position_w_id':
             pnt = JointTrajectoryPoint()
-            pnt.positions = self._get_current_position(joint_names)
+            pnt.positions = list(joint_angles.values()) if joint_angles else self._get_current_position(joint_names)
+            # pnt.positions = self._get_current_position(joint_names)
             if self._mode == 'position' and self._alive:
                 self._limb.set_joint_positions(dict(zip(joint_names, pnt.positions)))
             if self._mode == 'position_w_id' and self._alive:
@@ -398,7 +435,7 @@ class JointTrajectoryActionServer(object):
         if start_time == 0.0:
             start_time = self._node.get_clock().now().nanoseconds * 1e-9
         intera_dataflow.wait_for(
-            self._node, lambda: self._node.get_clock().now().nanoseconds * 1e-9 >= start_time, timeout=float('inf')
+            self._node, lambda: self._node.get_clock().now().nanoseconds * 1e-9 >= start_time, timeout=float(3600)
         )
 
         while self._node.get_clock().now().nanoseconds * 1e-9 < start_time and rclpy.ok() and self.robot_is_enabled():

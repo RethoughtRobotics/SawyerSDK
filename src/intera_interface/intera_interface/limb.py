@@ -1,5 +1,3 @@
-from __future__ import absolute_import
-
 # Copyright (c) 2013-2018, Rethink Robotics Inc.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -69,7 +67,7 @@ class Limb(object):
             http://wiki.ros.org/rospy/Overview/Publishers%20and%20Subscribers#queue_size:_publish.28.29_behavior_and_queuing
         """
         self._node = node
-        params = RobotParams()
+        params = RobotParams(node)
         limb_names = params.get_limb_names()
         if limb not in limb_names:
             self._node.get_logger().error(
@@ -399,7 +397,7 @@ class Limb(object):
         """
         self._pub_joint_cmd_timeout.publish(Float64(data=timeout))
 
-    def exit_control_mode(self, timeout=0.2):
+    def exit_control_mode(self, timeout=2.0):
         """
         Clean exit from advanced control modes (joint torque or velocity).
 
@@ -473,8 +471,8 @@ class Limb(object):
         @type raw: bool
         @param raw: advanced, direct position control mode
         """
-        self._command_msg.names = positions.keys()
-        self._command_msg.position = positions.values()
+        self._command_msg.names = list(positions.keys())
+        self._command_msg.position = list(positions.values())
         self._command_msg.mode = JointCommand.POSITION_MODE
         self._command_msg.header.stamp = self._node.get_clock().now().to_msg()
         self._pub_joint_cmd.publish(self._command_msg)

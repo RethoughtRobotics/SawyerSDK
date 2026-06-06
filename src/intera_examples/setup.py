@@ -28,6 +28,7 @@ setup(
             'head_display_image = intera_examples.head_display_image:main',
             'navigator_io = intera_examples.navigator_io:main',
             'lights_blink = intera_examples.lights_blink:main',
+            'go_to_cartesian_pose = intera_examples.go_to_cartesian_pose:main',
         ],
     },
 )
