@@ -44,7 +44,6 @@ class RobotParams(object):
             self._node.declare_parameter('robot_config.joint_names', [''])
         if not self._node.has_parameter('robot_config.robot_class'):
             self._node.declare_parameter('robot_config.robot_class', '')
-        # Add to __init__, alongside the other declare_parameter calls:
         if not self._node.has_parameter('robot_config.camera_names'):
             self._node.declare_parameter('robot_config.camera_names', [''])
 
@@ -148,8 +147,6 @@ class RobotParams(object):
 
         if not camera_names:
             self._node.get_logger().warn('RobotParams: no cameras discovered under /io/internal_camera/')
-        else:
-            self._node.get_logger().info('RobotParams: discovered cameras: {0}'.format(camera_names))
 
     # ------------------------------------------------------------------ #
     # getters — now just READ the params (no declare here anymore)

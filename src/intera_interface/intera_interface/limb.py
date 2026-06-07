@@ -688,7 +688,7 @@ class Limb(object):
         rclpy.spin_until_future_complete(self._node, future)
 
         try:
-            resp = self._fksvc(fkreq)
+            resp = future.result()
         except Exception as e:
             self._node.get_logger().error(f'FK Service call failed: {e}')
             return False
@@ -710,7 +710,7 @@ class Limb(object):
         if resp is None:
             self._node.get_logger().error('Failed to get cartesian pose - check FK server.')
             return None
-        if not resp.isValid[0]:
+        if not resp.is_valid[0]:
             self._node.get_logger().info('INVALID JOINTS - No Cartesian Solution Found.')
             return None
         return resp.pose_stamp[0].pose
@@ -732,7 +732,7 @@ class Limb(object):
         if resp is None:
             self._node.get_logger().error('Failed to get cartesian pose - check FK server.')
             return True
-        if not resp.isValid[0]:
+        if not resp.is_valid[0]:
             self._node.get_logger().info('INVALID JOINTS - No Cartesian Solution Found.')
             return True
-        return resp.inCollision[0]
+        return resp.in_collision[0]

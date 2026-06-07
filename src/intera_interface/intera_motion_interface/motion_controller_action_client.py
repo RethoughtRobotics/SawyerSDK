@@ -14,6 +14,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import time
 
 import rclpy
 from action_msgs.msg import GoalStatus
@@ -88,9 +89,20 @@ class MotionControllerActionClient(object):
         @param timeout: maximum time to wait. If timeout is reached, return None.
         @return: the result of the MotionCommand.action
         """
-        if self._send_goal_future is not None:
-            rclpy.spin_until_future_complete(self._node, self._send_goal_future, timeout_sec=timeout)
+        if self._send_goal_future is None:
+            return None
+
+        spin_timeout = timeout if timeout is not None else 60.0
+
+        # Spin until goal is accepted and _result_future is populated by callback
+        rclpy.spin_until_future_complete(self._node, self._send_goal_future, timeout_sec=spin_timeout)
+
+        deadline = time.time() + (timeout if timeout is not None else 30.0)
+        while self._result_future is None and time.time() < deadline:
+            rclpy.spin_once(self._node, timeout_sec=0.1)
+
         if self._result_future is None:
+            self._node.get_logger().error('Timed out waiting for result future to be set.')
             return None
 
         rclpy.spin_until_future_complete(self._node, self._result_future, timeout_sec=timeout)
