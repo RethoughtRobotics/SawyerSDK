@@ -524,10 +524,18 @@ class Limb(object):
         @param speed: ratio of maximum joint speed for execution
                       default= 0.3; range= [0.0-1.0]
         """
+        param_name = 'named_poses.{0}.poses.neutral'.format(self.name)
         try:
-            neutral_pose = self._node.get_parameter('named_poses.{0}.poses.neutral'.format(self.name)).value
-        except KeyError:
-            self._node.get_logger().error(('Get neutral pose failed, arm: "{0}".').format(self.name))
+            if not self._node.has_parameter(param_name):
+                self._node.declare_parameter(param_name, rclpy.Parameter.Type.DOUBLE_ARRAY)
+            neutral_pose = self._node.get_parameter(param_name).value
+        except Exception:
+            self._node.get_logger().error('Get neutral pose failed, arm: "{0}".'.format(self.name))
+            return
+        if neutral_pose is None:
+            self._node.get_logger().error(
+                'Neutral pose parameter is unset for arm: "{0}". Pass --params-file named_poses.yaml'.format(self.name)
+            )
             return
         angles = dict(zip(self.joint_names(), neutral_pose))
         self.set_joint_position_speed(speed)

@@ -103,7 +103,6 @@ class InteractionOptions(object):
         """
         if header is None:
             self._data.header.stamp = self._node.get_clock().now().to_msg()
-            self._data.header.seq = 1
             self._data.header.frame_id = 'base'
         else:
             self._data.header = header

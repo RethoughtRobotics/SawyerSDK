@@ -105,7 +105,7 @@ class InteractionPublisher(object):
         """
         Send a message to put the robot back into position mode
         """
-        position_mode = InteractionOptions()
+        position_mode = InteractionOptions(self._node)
         position_mode.set_interaction_control_active(False)
         self.pub.publish(position_mode.to_msg())
         self._node.get_logger().info('Sending position command')

@@ -66,7 +66,7 @@ class Gripper(object):
             timeout_msg=('Failed to get gripper. No gripper attached on the robot.'),
         )
 
-        self.gripper_io = IODeviceInterface('end_effector', self.name)
+        self.gripper_io = IODeviceInterface(self._node, 'end_effector', self.name)
         if self.has_error():
             self.reboot()
             calibrate = True

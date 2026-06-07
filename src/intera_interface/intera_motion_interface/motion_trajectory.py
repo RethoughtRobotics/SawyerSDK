@@ -148,7 +148,7 @@ class MotionTrajectory(object):
         @return: number of dimensions along the trajectory
         @rtype: int
         """
-        return len(self._joint_names)
+        return len(self._traj.joint_names)
 
     def get_label(self):
         """
@@ -198,7 +198,7 @@ class MotionTrajectory(object):
         """
         @return: the waypoint options as a dictionary object
         """
-        return dict(message_to_ordereddict(self._data))
+        return dict(message_to_ordereddict(self._traj))
 
     def from_dict(self, dictionary):
         """
@@ -239,7 +239,7 @@ class MotionTrajectory(object):
         file_name = ensure_path_to_file_exists(file_name)
         try:
             with open(file_name, 'r') as outfile:
-                return self.from_dict(yaml.load(outfile))
+                return self.from_dict(yaml.safe_load(outfile))
         except Exception:
             self._node.get_logger().error('Could not open file traj yaml file')
             return False

@@ -15,11 +15,11 @@
 import errno
 
 import intera_dataflow
-import rclpy.node as Node
 from intera_core_msgs.msg import (
     DigitalIOState,
     DigitalOutputCommand,
 )
+from rclpy.node import Node
 from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 
 
@@ -62,7 +62,7 @@ class DigitalIO(object):
             depth=1,
         )
 
-        self._sub_state = self._node.create_subcription(
+        self._sub_state = self._node.create_subscription(
             DigitalIOState,
             topic_base + '/state',
             self._on_io_state,

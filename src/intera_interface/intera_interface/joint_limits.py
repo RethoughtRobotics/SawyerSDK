@@ -47,7 +47,7 @@ class JointLimits(object):
         joint_limit_topic = '/robot/joint_limits'
         _joint_limit_sub = self._node.create_subscription(JointLimitsMsg, joint_limit_topic, self._on_joint_limits, qos)
 
-        err_msg = ('%init failed to get current joint_limits from %s', joint_limit_topic)
+        err_msg = f'Init failed to get current joint_limits from{joint_limit_topic}'
         intera_dataflow.wait_for(self._node, lambda: len(self._joint_names) > 0, timeout_msg=err_msg, timeout=5.0)
 
     def _on_joint_limits(self, msg):

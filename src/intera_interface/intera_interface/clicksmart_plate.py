@@ -64,7 +64,7 @@ class SimpleClickSmartGripper(object):
             timeout_msg=('Failed to get gripper. No gripper attached on the robot.'),
         )
 
-        self.gripper_io = IODeviceInterface('end_effector', self.name)
+        self.gripper_io = IODeviceInterface(self._node, 'end_effector', self.name)
         self.gripper_io.config_changed.connect(self._load_endpoint_info)
         if self.gripper_io.is_config_valid():
             self._load_endpoint_info()
@@ -83,7 +83,7 @@ class SimpleClickSmartGripper(object):
                 self._node_device_status = None
 
     def _load_endpoint_info(self):
-        self._device_config = json.loads(self.config.device.config)
+        self._device_config = json.loads(self.gripper_io.config.device.config)
         self.endpoint_map = self._device_config['params']['endpoints']
 
     def is_ready(self):
@@ -187,7 +187,7 @@ class SimpleClickSmartGripper(object):
         """
         (ept_id, endpoint_info) = self.get_endpoint_info(endpoint_id)
         exclude = ['endpoint_id', 'label', 'type', 'actuationTimeS']
-        return {k: v for k, v in endpoint_info.iteritems() if k not in exclude}
+        return {k: v for k, v in endpoint_info.items() if k not in exclude}
 
     def get_all_ee_signals(self):
         """
@@ -251,7 +251,7 @@ class SimpleClickSmartGripper(object):
         if self.endpoint_map is None or len(self.endpoint_map.keys()) <= 0:
             self._node.get_logger().error('Cannot use endpoint signals without any endpoints!')
             return
-        endpoint_id = self.endpoint_map.keys()[0] if endpoint_id is None else endpoint_id
+        endpoint_id = next(iter(self.endpoint_map)) if endpoint_id is None else endpoint_id
         return (endpoint_id, self.endpoint_map[endpoint_id])
 
     def send_configuration(self, config, timeout=5.0):
@@ -274,9 +274,10 @@ class SimpleClickSmartGripper(object):
             # TODO: use cmd acknowlegment timestamp, not hard-coded delay
             delay = 3.0
 
-            delay_time = self._node.get_clock().now() + Duration(sec=int(delay), nanosec=int(delay % 1) * 1e-9)
+            delay_time = self._node.get_clock().now() + Duration(sec=int(delay), nanosec=int((delay % 1) * 1e-9))
 
             intera_dataflow.wait_for(
+                self._node,
                 lambda: (self._node.get_clock().now() > delay_time and (self.is_ready() or self.needs_init())),
                 timeout=max(timeout, delay),
                 body=lambda: self._node_command_pub.publish(msg),

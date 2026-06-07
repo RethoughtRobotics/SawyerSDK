@@ -22,7 +22,7 @@ from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 from intera_interface import Gripper, SimpleClickSmartGripper
 
 
-def get_current_gripper_interface():
+def get_current_gripper_interface(node):
     """
     Instantiate and return an interface to control the gripper
     currently attached to the robot.
@@ -34,7 +34,7 @@ def get_current_gripper_interface():
     @rtype: Gripper|SimpleClickSmartGripper
     @return: instance of an interface to control attached gripper
     """
-    gf = GripperFactory()
+    gf = GripperFactory(node)
     return gf.get_current_gripper_interface()
 
 
@@ -138,8 +138,8 @@ class GripperFactory(object):
         gripper_class = self._lookup_gripper_class(ee_config['props']['type'])
         needs_init = ee_state.status.tag == 'down' or ee_state.status.tag == 'unready'
         try:
-            gripper = gripper_class(ee_id, needs_init)
+            gripper = gripper_class(self._node, ee_id, needs_init)
         except Exception:
-            gripper = gripper_class(ee_id, False)
+            gripper = gripper_class(self._node, ee_id, False)
 
         return gripper
