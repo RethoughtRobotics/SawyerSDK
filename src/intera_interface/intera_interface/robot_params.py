@@ -44,9 +44,13 @@ class RobotParams(object):
             self._node.declare_parameter('robot_config.joint_names', [''])
         if not self._node.has_parameter('robot_config.robot_class'):
             self._node.declare_parameter('robot_config.robot_class', '')
+        # Add to __init__, alongside the other declare_parameter calls:
+        if not self._node.has_parameter('robot_config.camera_names'):
+            self._node.declare_parameter('robot_config.camera_names', [''])
 
         # Populate them from the running robot.
         self._populate_from_robot()
+        self._populate_cameras_from_topics()
 
     def _populate_from_robot(self):
         joint_names = self._fetch_joint_names()
@@ -114,16 +118,73 @@ class RobotParams(object):
         m = re.search(r'<robot[^>]*\bname="([^"]+)"', urdf)
         return m.group(1) if m else None
 
+    def _populate_cameras_from_topics(self, timeout_sec=3.0):
+        """
+        Discover available cameras by scanning live topics under
+        /io/internal_camera/. Looks for any topic ending in /image_raw,
+        which exists for every camera regardless of rectification support.
+        """
+        import re
+
+        camera_names = []
+        end = self._node.get_clock().now().nanoseconds + int(timeout_sec * 1e9)
+
+        while not camera_names and self._node.get_clock().now().nanoseconds < end:
+            topic_list = self._node.get_topic_names_and_types()
+            for topic_name, _ in topic_list:
+                # Match /io/internal_camera/<camera_name>/image_raw
+                m = re.match(r'^/io/internal_camera/(\w+)/image_raw$', topic_name)
+                if m:
+                    camera_names.append(m.group(1))
+            if not camera_names:
+                rclpy.spin_once(self._node, timeout_sec=0.1)
+
+        try:
+            self._node.set_parameters([
+                Parameter('robot_config.camera_names', Parameter.Type.STRING_ARRAY, camera_names)
+            ])
+        except Exception as e:
+            self._node.get_logger().error('RobotParams: failed to set camera_names param: {0}'.format(e))
+
+        if not camera_names:
+            self._node.get_logger().warn('RobotParams: no cameras discovered under /io/internal_camera/')
+        else:
+            self._node.get_logger().info('RobotParams: discovered cameras: {0}'.format(camera_names))
+
     # ------------------------------------------------------------------ #
     # getters — now just READ the params (no declare here anymore)
     # ------------------------------------------------------------------ #
+
     def get_camera_names(self):
-        return self.get_camera_details().keys()
+        return self._node.get_parameter('robot_config.camera_names').value or []
 
     def get_camera_details(self):
-        # left as-is: cameras aren't needed to bring up Limb. If you need
-        # them, populate a 'robot_config.camera_config' param the same way.
-        return dict()
+        """
+        Returns a dict of camera_name -> detail dict, matching the structure
+        expected by intera_interface.Cameras.__init__:
+            camera_param_dict[camera]['cameraType']
+
+        Camera types (from camera.py capabilities map):
+            'ienso_ethernet' — color, auto_exposure, auto_gain  → head_camera
+            'cognex'         — mono                             → right_hand_camera
+        """
+        names = self.get_camera_names()
+        details = {}
+        for name in names:
+            if name == 'head_camera':
+                details[name] = {
+                    'cameraType': 'ienso_ethernet',  # color, supports auto exposure/gain
+                }
+            elif name == 'right_hand_camera':
+                details[name] = {
+                    'cameraType': 'cognex',  # mono only
+                }
+            else:
+                # Unknown camera — default to basic mono type
+                details[name] = {
+                    'cameraType': 'cognex',
+                }
+        return details
 
     def get_limb_names(self):
         non_limb_assemblies = ['torso', 'head']

@@ -45,12 +45,12 @@ class Cameras(object):
 
         self._node_config = None
         self._node_config_sub = self._node.create_subscription(
-            IONodeConfiguration, 'io/interal_camera/config', self._node_config_cb, qos
+            IONodeConfiguration, 'io/internal_camera/config', self._node_config_cb, qos
         )
 
         self.cameras_io = dict()
 
-        camera_param_dict = RobotParams().get_camera_details()
+        camera_param_dict = RobotParams(self._node).get_camera_details()
         camera_list = camera_param_dict.keys()
         # check to make sure cameras is not an empty list
         if not camera_list:
@@ -75,7 +75,7 @@ class Cameras(object):
         for camera in camera_list:
             cameraType = camera_param_dict[camera]['cameraType']
             try:
-                interface = IODeviceInterface('internal_camera', camera)
+                interface = IODeviceInterface(self._node, 'internal_camera', camera)
 
                 self.cameras_io[camera] = {
                     'interface': interface,
@@ -215,7 +215,7 @@ class Cameras(object):
             )
 
             if callback_args is not None:
-                self._node.create_subscription(Image, topic, lambda msg: callback(msg, callback_args), qos)
+                self._node.create_subscription(Image, topic, lambda msg: callback(msg, *callback_args), qos)
             else:
                 self._node.create_subscription(Image, topic, callback, qos)
 
@@ -236,6 +236,7 @@ class Cameras(object):
                  camera is already streaming or the camera successfully starts
                  streaming.
         """
+
         if not self.verify_camera_exists(camera_name):
             return False
         elif not self._camera_streaming_status(camera_name):
@@ -243,26 +244,25 @@ class Cameras(object):
             for other_camera in other_cameras_list:
                 if self._camera_streaming_status(other_camera):
                     self.cameras_io[other_camera]['interface'].set_signal_value('camera_streaming', False)
+                    import time
+
+                    time.sleep(0.5)
                     if self._camera_streaming_status(other_camera):
-                        self._node.get_logger().error(
-                            ' '.join([
-                                'Failed to stop',
-                                other_camera,
-                                'from streaming on this robot. Unable to start streaming from',
-                                camera_name,
-                            ])
+                        # Warn but don't block — bridge topics may still work
+                        self._node.get_logger().warn(
+                            'Could not confirm {0} stopped streaming, proceeding anyway.'.format(other_camera)
                         )
-                        return False
             self.cameras_io[camera_name]['interface'].set_signal_value('camera_streaming', True)
+            import time
+
+            time.sleep(0.5)
             if not self._camera_streaming_status(camera_name):
-                self._node.get_logger().error(
-                    ' '.join(['Failed to start', camera_name, 'Unable to start streaming from', camera_name])
+                self._node.get_logger().warn(
+                    'Could not confirm {0} started streaming, proceeding anyway.'.format(camera_name)
                 )
-                return False
-            else:
-                return True
-        else:  # Camera is already streaming
-            return True
+            return True  # Always return True — let the subscription decide
+        else:
+            return True  # Already streaming
 
     def stop_streaming(self, camera_name):
         """

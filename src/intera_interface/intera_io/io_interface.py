@@ -247,7 +247,7 @@ class IODeviceInterface(IOInterface):
                 return
         else:
             s_type = signal_type
-        set_command = SetCommand().set_signal(signal_name, s_type, signal_value)
+        set_command = SetCommand(self._node).set_signal(signal_name, s_type, signal_value)
         self.publish_command(set_command.op, set_command.args, timeout=timeout)
         # make sure both state and config are valid:
         self.revalidate(timeout, invalidate_state=False, invalidate_config=False)
@@ -294,7 +294,7 @@ class IODeviceInterface(IOInterface):
                 return
         else:
             p_type = port_type
-        set_command = SetCommand().set_port(port_name, p_type, port_value)
+        set_command = SetCommand(self._node).set_port(port_name, p_type, port_value)
         self.publish_command(set_command.op, set_command.args, timeout=timeout)
         # make sure both state and config are valid:
         self.revalidate(timeout, invalidate_state=False, invalidate_config=False)

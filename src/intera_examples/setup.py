@@ -29,6 +29,7 @@ setup(
             'navigator_io = intera_examples.navigator_io:main',
             'lights_blink = intera_examples.lights_blink:main',
             'go_to_cartesian_pose = intera_examples.go_to_cartesian_pose:main',
+            'camera_display = intera_examples.camera_display:main',
         ],
     },
 )

@@ -24,7 +24,7 @@ class IOCommand(object):
     Container for a generic IO command
     """
 
-    def __init__(self, op, node: Node, args=None, time=None, now=False):
+    def __init__(self, node: Node, op, args=None, time=None, now=False):
         self._node = node
 
         self.time = rclpy.time.Time() if time is None else time
@@ -65,8 +65,8 @@ class SetCommand(IOCommand):
     Container for a port or signal set command
     """
 
-    def __init__(self, args=None):
-        super(SetCommand, self).__init__('set', args)
+    def __init__(self, node: Node, args=None):
+        super(SetCommand, self).__init__(node, 'set', args)
 
     def _set(self, components, component_name, data_type, dimensions, *component_value):
         """

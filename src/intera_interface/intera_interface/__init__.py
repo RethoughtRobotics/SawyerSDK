@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# from .camera import Cameras
+from .camera import Cameras as Cameras
 from .clicksmart_plate import SimpleClickSmartGripper as SimpleClickSmartGripper
 from .cuff import Cuff as Cuff
 from .digital_io import DigitalIO as DigitalIO
