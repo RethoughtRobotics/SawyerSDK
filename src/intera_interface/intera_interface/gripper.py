@@ -16,7 +16,7 @@ import intera_dataflow
 from intera_core_msgs.msg import IONodeConfiguration
 from intera_io import IODeviceInterface
 from rclpy.node import Node
-from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
+from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 
 
 class Gripper(object):
@@ -40,10 +40,15 @@ class Gripper(object):
         """
         self._node = node
 
-        qos = QoSProfile(
+        latched_qos = QoSProfile(
             reliability=ReliabilityPolicy.RELIABLE,
+            durability=DurabilityPolicy.TRANSIENT_LOCAL,
             history=HistoryPolicy.KEEP_LAST,
             depth=1,
+        )
+
+        self.ee_config_sub = self._node.create_subscription(
+            IONodeConfiguration, 'io/end_effector/config', self._config_callback, latched_qos
         )
 
         self.devices = None
@@ -53,10 +58,6 @@ class Gripper(object):
                 ("Specifying gripper by 'side' is deprecated, please use full name (ex: 'right_gripper').")
             )
             self.name = '_'.join([ee_name, 'gripper'])
-
-        self.ee_config_sub = self._node.create_subscription(
-            IONodeConfiguration, 'io/end_effector/config', self._config_callback, qos
-        )
 
         # Wait for the gripper device status to be true
         intera_dataflow.wait_for(

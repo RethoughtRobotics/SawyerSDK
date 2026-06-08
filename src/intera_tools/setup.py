@@ -29,6 +29,7 @@ setup(
             'enable_robot = intera_tools.enable_robot:main',
             'joint_trajectory_action_server = intera_tools.joint_trajectory_action_server:main',
             'calibrate_arm = intera_tools.calibrate_arm:main',
+            'home_joints = intera_tools.home_joints:main',
         ],
     },
 )

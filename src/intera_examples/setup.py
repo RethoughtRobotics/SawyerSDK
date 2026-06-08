@@ -30,6 +30,9 @@ setup(
             'lights_blink = intera_examples.lights_blink:main',
             'go_to_cartesian_pose = intera_examples.go_to_cartesian_pose:main',
             'camera_display = intera_examples.camera_display:main',
+            'gripper_cuff_control = intera_examples.gripper_cuff_control:main',
+            'joint_recorder = intera_examples.joint_recorder:main',
+            'joint_playback = intera_examples.joint_position_file_playback:main',
         ],
     },
 )

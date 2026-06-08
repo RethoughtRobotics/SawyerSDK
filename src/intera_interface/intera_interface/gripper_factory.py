@@ -17,7 +17,7 @@ import json
 import intera_dataflow
 from intera_core_msgs.msg import IOComponentConfiguration, IONodeConfiguration, IONodeStatus
 from rclpy.node import Node
-from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
+from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 
 from intera_interface import Gripper, SimpleClickSmartGripper
 
@@ -56,17 +56,18 @@ class GripperFactory(object):
         self._node_state = None
         self._node_config = None
 
-        qos = QoSProfile(
+        latched_qos = QoSProfile(
             reliability=ReliabilityPolicy.RELIABLE,
+            durability=DurabilityPolicy.TRANSIENT_LOCAL,
             history=HistoryPolicy.KEEP_LAST,
             depth=1,
         )
 
         self._node_state_sub = self._node.create_subscription(
-            IONodeStatus, 'io/end_effector/state', self._node_state_cb, qos
+            IONodeStatus, 'io/end_effector/state', self._node_state_cb, latched_qos
         )
         self._node_config_sub = self._node.create_subscription(
-            IONodeConfiguration, 'io/end_effector/config', self._node_config_cb, qos
+            IONodeConfiguration, 'io/end_effector/config', self._node_config_cb, latched_qos
         )
 
         intera_dataflow.wait_for(
