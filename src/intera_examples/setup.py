@@ -9,6 +9,7 @@ setup(
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
+        ('share/' + package_name + '/launch', ['launch/joint_position_joystick.launch.xml']),
     ],
     package_data={'': ['py.typed']},
     install_requires=['setuptools'],
@@ -33,6 +34,7 @@ setup(
             'gripper_cuff_control = intera_examples.gripper_cuff_control:main',
             'joint_recorder = intera_examples.joint_recorder:main',
             'joint_playback = intera_examples.joint_position_file_playback:main',
+            'joint_position_joystick = intera_examples.joint_position_joystick:main',
         ],
     },
 )
