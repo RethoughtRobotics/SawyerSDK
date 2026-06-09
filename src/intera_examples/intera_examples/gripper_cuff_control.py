@@ -32,23 +32,12 @@ from intera_interface import (
 class GripperConnect(object):
     """
     Connects wrist button presses to gripper open/close commands.
-
-    Uses the Navigator callback feature to make callbacks to connected
-    action functions when the button values change.
     """
 
     def __init__(self, node: Node, arm, lights=True):
-        """
-        @type arm: str
-        @param arm: arm of gripper to control
-        @type lights: bool
-        @param lights: if lights should activate on cuff grasp
-        """
         self._node = node
         self._arm = arm
-        # inputs
         self._cuff = Cuff(node, limb=arm)
-        # connect callback fns to signals
         self._lights = None
         if lights:
             self._lights = Lights(node)
@@ -62,21 +51,21 @@ class GripperConnect(object):
                     self._gripper.initialize()
             else:
                 if not (self._gripper.is_calibrated() or self._gripper.calibrate()):
-                    raise
+                    raise RuntimeError('Gripper calibration failed.')
             self._cuff.register_callback(self._close_action, '{0}_button_upper'.format(arm))
             self._cuff.register_callback(self._open_action, '{0}_button_lower'.format(arm))
 
             self._node.get_logger().info('{0} Cuff Control initialized...'.format(self._gripper.name))
-        except Exception:
+        except Exception as e:
             self._gripper = None
             self._is_clicksmart = False
-            msg = ('{0} Gripper is not connected to the robot. Running cuff-light connection only.').format(
-                arm.capitalize()
+            msg = ('{0} Gripper is not connected to the robot. Running cuff-light connection only. Error: {1}').format(
+                arm.capitalize(), str(e)
             )
             self._node.get_logger().warn(msg)
 
     def _open_action(self, value):
-        if value and self._gripper.is_ready():
+        if value and self._gripper and self._gripper.is_ready():
             self._node.get_logger().debug('gripper open triggered')
             if self._is_clicksmart:
                 self._gripper.set_ee_signal_value('grip', False)
@@ -87,7 +76,7 @@ class GripperConnect(object):
                 self._set_lights('green', True)
 
     def _close_action(self, value):
-        if value and self._gripper.is_ready():
+        if value and self._gripper and self._gripper.is_ready():
             self._node.get_logger().debug('gripper close triggered')
             if self._is_clicksmart:
                 self._gripper.set_ee_signal_value('grip', True)
@@ -119,10 +108,6 @@ def main():
         'Circle' Button    - open gripper
         'Dash' Button      - close gripper
         Cuff 'Squeeze'     - turn on Nav lights
-
-    Run this example in the background or in another terminal
-    to be able to easily control the grippers by hand while
-    using the robot. Can be run in parallel with other code.
     """
 
     rclpy.init()
@@ -133,8 +118,10 @@ def main():
     if not valid_limbs:
         rp.log_message(('Cannot detect any limb parameters on this robot. Exiting.'), 'ERROR')
         return
+
     if len(valid_limbs) > 1:
         valid_limbs.append('all_limbs')
+
     arg_fmt = argparse.RawDescriptionHelpFormatter
     parser = argparse.ArgumentParser(formatter_class=arg_fmt, description=main.__doc__)
     parser.add_argument(
@@ -142,16 +129,16 @@ def main():
         '--gripper',
         dest='gripper',
         default=valid_limbs[0],
-        choices=[valid_limbs],
-        help='gripper limb to control (default: both)',
+        choices=valid_limbs,
+        help='gripper limb to control (default: %(default)s)',
     )
     parser.add_argument(
         '-n', '--no-lights', dest='lights', action='store_false', help='do not trigger lights on cuff grasp'
     )
-    # args = parser.parse_args()
+    args = parser.parse_args()
 
-    # arms = (args.gripper,) if args.gripper != 'all_limbs' else valid_limbs[:-1]
-    # grip_ctrls = [GripperConnect(node, arm, args.lights) for arm in arms]
+    arms = (args.gripper,) if args.gripper != 'all_limbs' else valid_limbs[:-1]
+    [GripperConnect(node, arm, args.lights) for arm in arms]
 
     print('Press cuff buttons for gripper control. Spinning...')
 
