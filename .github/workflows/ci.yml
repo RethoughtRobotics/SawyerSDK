@@ -11,6 +11,9 @@ jobs:
   ros2-build-and-test:
     name: ${{ matrix.distro }}
     runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
