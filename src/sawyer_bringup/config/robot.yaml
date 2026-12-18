@@ -1,0 +1,11 @@
+---
+# Default stack settings for sawyer_bringup/launch/robot.launch.py.
+# Teleop and VR behavior defaults live in sawyer_teleop/config/vr.yaml.
+# Override any field from the command line, e.g.:
+#   ros2 launch sawyer_bringup robot.launch.py mode:=policy control:=direct
+#   ros2 launch sawyer_bringup robot.launch.py mode:=vr control:=ros2_control
+
+mode: vr
+control: direct
+electric_gripper: false
+sim: false

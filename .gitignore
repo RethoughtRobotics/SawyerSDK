@@ -57,3 +57,4 @@ qtcreator-*
 CATKIN_IGNORE
 
 .python-version
+docs/_build/

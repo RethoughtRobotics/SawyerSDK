@@ -5,4 +5,3 @@ IODataStatus[]    ports    # Ports status
 IODataStatus[]    signals  # Signals status
 builtin_interfaces/Time[] commands # recent command timestamps, for syncing
 string[]          responses # recent command responses
-

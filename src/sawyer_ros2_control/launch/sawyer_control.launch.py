@@ -1,0 +1,104 @@
+# Copyright 2026 Andnet DeBoer
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+# THE SOFTWARE.
+
+"""Launch ros2_control controller_manager and Sawyer trajectory controller."""
+
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.substitutions import Command, FindExecutable, LaunchConfiguration, PathJoinSubstitution
+from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
+from launch_ros.substitutions import FindPackageShare
+
+
+def _launch_setup(context, *args, **kwargs):
+    use_mock = LaunchConfiguration('use_mock_hardware').perform(context).lower() == 'true'
+    launch_rsp = LaunchConfiguration('launch_rsp').perform(context).lower() == 'true'
+    electric_gripper = LaunchConfiguration('electric_gripper').perform(context).lower() == 'true'
+
+    robot_description_content = Command([
+        PathJoinSubstitution([FindExecutable(name='xacro')]),
+        ' ',
+        PathJoinSubstitution([FindPackageShare('sawyer_description'), 'urdf', 'sawyer.urdf.xacro']),
+        ' use_mock_hardware:=',
+        'true' if use_mock else 'false',
+        ' electric_gripper:=',
+        'true' if electric_gripper else 'false',
+    ])
+    robot_description = {'robot_description': ParameterValue(robot_description_content, value_type=str)}
+    controllers_yaml = PathJoinSubstitution([
+        FindPackageShare('sawyer_ros2_control'),
+        'config',
+        'ros2_controllers.yaml',
+    ])
+
+    actions = []
+    if launch_rsp:
+        rsp_remappings = [] if use_mock else [('/tf', 'sawyer_rsp/tf'), ('/tf_static', 'sawyer_rsp/tf_static')]
+        actions.append(
+            Node(
+                package='robot_state_publisher',
+                executable='robot_state_publisher',
+                parameters=[robot_description],
+                remappings=rsp_remappings,
+                output='screen',
+            )
+        )
+
+    actions.append(
+        Node(
+            package='controller_manager',
+            executable='ros2_control_node',
+            parameters=[controllers_yaml],
+            remappings=[('/controller_manager/robot_description', '/robot_description')],
+            output='screen',
+        )
+    )
+    actions.extend(
+        Node(
+            package='controller_manager',
+            executable='spawner',
+            arguments=[name, '--controller-manager', '/controller_manager'],
+        )
+        for name in ('joint_state_broadcaster', 'right_arm_controller')
+    )
+    return actions
+
+
+def generate_launch_description():
+    """Generate launch description for sawyer_ros2_control."""
+    return LaunchDescription([
+        DeclareLaunchArgument(
+            'use_mock_hardware',
+            default_value='false',
+            description='Use mock_components/GenericSystem instead of Sawyer bridge topics',
+        ),
+        DeclareLaunchArgument(
+            'launch_rsp',
+            default_value='true',
+            description='Launch robot_state_publisher for /robot_description',
+        ),
+        DeclareLaunchArgument(
+            'electric_gripper',
+            default_value='false',
+            description='Include electric gripper in URDF',
+        ),
+        OpaqueFunction(function=_launch_setup),
+    ])

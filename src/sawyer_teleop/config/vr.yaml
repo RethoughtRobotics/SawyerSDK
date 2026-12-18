@@ -1,0 +1,12 @@
+---
+# Default VR teleoperation parameters for sawyer_teleop and sawyer_bringup.
+
+linear_speed: 0.3
+angular_speed: 1.0
+joint_accel_scale: 0.5
+vr_target_topic: /vive/right/target
+vr_trigger_topic: /vive/right/trigger
+vr_home_topic: /vive/right/b_button
+policy_path_topic: /policy/right/path
+policy_trigger_topic: /policy/right/trigger
+no_gripper: false

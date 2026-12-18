@@ -11,5 +11,3 @@ uint8 ACTIVE_MODE              = 1
 uint8 ACTIVE_CANCELLATION_MODE = 2
 #
 uint8 pan_mode
-
-

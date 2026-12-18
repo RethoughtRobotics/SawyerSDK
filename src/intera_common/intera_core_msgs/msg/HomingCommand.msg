@@ -11,5 +11,3 @@ int32 MANUAL=1
 int32 AUTO=2
 # Invalid, value is used internally:
 int32 NONE=0
-
-

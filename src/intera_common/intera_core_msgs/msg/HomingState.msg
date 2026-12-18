@@ -8,4 +8,3 @@ int32[]  state
 int32 HOMED=0
 int32 HOMING=1
 int32 NOT_HOMED=2
-

@@ -1,0 +1,26 @@
+---
+# Sawyer end-effector teleoperation defaults and joint limits (from sawyer_base.urdf.xacro).
+
+defaults:
+  rate_hz: 75.0
+  linear_speed: 0.3  # m/s
+  angular_speed: 1.0  # rad/s
+  kp_linear: 4.0  # 1/s
+  kp_angular: 4.0  # 1/s
+  damping: 0.05  # DLS damping factor
+  nullspace_gain: 0.2  # posture regularization gain
+  joint_accel_scale: 0.5
+  limit_margin: 0.08  # rad buffer inside hard joint stops
+  stale_after: 0.2  # s before target times out
+
+tcp:
+  frame: right_hand
+  offset: [0.0, 0.0, 0.0]  # m in right_hand frame
+
+# Joint order: right_j0 .. right_j6
+joint_limits:
+  velocity: [1.74, 1.328, 1.957, 1.957, 3.485, 3.485, 4.545]
+  acceleration: [3.0, 3.0, 3.5, 3.5, 5.0, 5.0, 6.0]
+  position_low: [-3.0503, -3.8095, -3.0426, -3.0439, -2.9761, -2.9761, -4.7124]
+  position_high: [3.0503, 2.2736, 3.0426, 3.0439, 2.9761, 2.9761, 4.7124]
+home_joints: [0.0, -1.18, 0.0, 2.18, 0.0, 0.57, 3.3161]

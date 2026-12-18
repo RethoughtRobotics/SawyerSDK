@@ -47,7 +47,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
 
 install(
   FILES mapping_rules.yaml
-  DESTINATION share_${PROJECT_NAME})
+  DESTINATION share/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)

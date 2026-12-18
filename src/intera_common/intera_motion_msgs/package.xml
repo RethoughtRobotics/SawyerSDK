@@ -6,7 +6,7 @@
 
   <description>Intera Motion messages</description>
   <maintainer email="tomekkrzeminski12@gmail.com">Tomasz Krzeminski</maintainer>
-  
+
   <author>Tomasz Krzeminski</author>
   <license>MIT</license>
 
@@ -20,14 +20,14 @@
   <depend>action_msgs</depend>
   <depend>rosidl_default_runtime</depend>
   <depend>intera_core_msgs</depend>
-	
+
   <member_of_group>rosidl_interface_packages</member_of_group>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
 
   <export>
-    <ros1_bridge mapping_rules="mapping_rules.yaml:"/>
+    <ros1_bridge mapping_rules="mapping_rules.yaml"/>
     <build_type>ament_cmake</build_type>
   </export>
 </package>

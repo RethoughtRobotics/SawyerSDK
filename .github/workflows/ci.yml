@@ -1,0 +1,42 @@
+---
+name: ROS 2 Multi-Distro CI
+
+on:
+  push:
+    branches: [main, release]
+  pull_request:
+    branches: [main, release]
+
+jobs:
+  ros2-build-and-test:
+    name: ${{ matrix.distro }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: [jazzy, kilted, lyrical]
+    container:
+      image: ros:${{ matrix.distro }}-ros-base
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies via rosdep
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends python3-pytest python3-colcon-common-extensions
+          source /opt/ros/${{ matrix.distro }}/setup.bash
+          rosdep update --rosdistro ${{ matrix.distro }}
+          rosdep install --from-paths src --ignore-src --rosdistro ${{ matrix.distro }} -r -y || true
+
+      - name: Build workspace
+        run: |
+          source /opt/ros/${{ matrix.distro }}/setup.bash
+          colcon build --base-paths src --symlink-install
+
+      - name: Run unit and integration tests
+        run: |-
+          source /opt/ros/${{ matrix.distro }}/setup.bash
+          source install/setup.bash
+          colcon test --base-paths src --packages-select sawyer_ros2_control sawyer_bringup --event-handlers console_cohesion+
+          colcon test-result --verbose
+          pytest src/sawyer_teleop/test -q

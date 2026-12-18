@@ -1,0 +1,9 @@
+<library path="sawyer_ros2_control">
+  <class name="sawyer_ros2_control/SawyerSystemHardware"
+         type="sawyer_ros2_control::SawyerSystemHardware"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>
+      ros2_control SystemInterface bridging /robot/joint_states and /robot/limb/right/joint_command.
+    </description>
+  </class>
+</library>

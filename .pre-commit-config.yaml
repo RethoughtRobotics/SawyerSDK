@@ -1,19 +1,28 @@
 ---
 repos:
   - repo: https://github.com/polymathrobotics/polymath_code_standard
-    rev: v2.1.2
+    rev: v2.6.1
     hooks:
-      # Basic checks and fixes that apply to any text file and the git repository itself
       - id: polymath-general
-        exclude: \.(gif|png|jpg|jpeg)$
-      # Specific languages
+        exclude: \.(gif|png|jpg|jpeg|dae|DAE|stl|STL)$
       - id: polymath-python
+        files: ^(src/(sawyer_bringup|sawyer_ros2_control|sawyer_teleop)/|docs/)
       - id: polymath-cpp
+        files: ^src/sawyer_ros2_control/
       - id: polymath-shell
       - id: polymath-cmake
-      - id: polymath-docker
+        files: ^src/(sawyer_bringup|sawyer_ros2_control)/
       - id: polymath-markdown
-      - id: polymath-xml
+        files: ^(README\.md|src/(sawyer_bringup|sawyer_teleop)/README\.md)$
       - id: polymath-yaml
-      - id: polymath-toml
+        files: ^(\.github/|src/(sawyer_bringup|sawyer_ros2_control|sawyer_teleop)/)
       - id: polymath-json
+        files: ^(src/(sawyer_bringup|sawyer_ros2_control|sawyer_teleop)/)
+  - repo: local
+    hooks:
+      - id: no-arrows-or-em-dashes
+        name: No arrow characters or em dashes
+        language: pygrep
+        entry: \xe2(\x80\x94|\x86[\x90-\xbf]|\x87[\x80-\xbf]|\x9f[\xb0-\xbf])
+        types: [text]
+        files: ^(README\.md|docs/|\.github/|src/(sawyer_bringup|sawyer_ros2_control|sawyer_teleop)/)

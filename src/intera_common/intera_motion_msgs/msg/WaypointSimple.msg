@@ -12,4 +12,3 @@ geometry_msgs/Pose pose
 
 int32 segment_index
 float64 time
-

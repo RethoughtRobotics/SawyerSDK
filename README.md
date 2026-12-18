@@ -1,117 +1,48 @@
-# BringBackSawyer
+# Sawyer ROS 2 SDK
 
-![ROS2 Jazzy](https://img.shields.io/badge/ROS2_Jazzy-compatible-brightgreen?logo=ros&logoColor=white)
-![ROS2 Kilted](https://img.shields.io/badge/ROS2_Kilted-compatible-brightgreen?logo=ros&logoColor=white)
-![ROS2 Lyrical](https://img.shields.io/badge/ROS2_Lyrical-compatible-brightgreen?logo=ros&logoColor=white)
-![MoveIt2](https://img.shields.io/badge/MoveIt2-compatible-blue)
+Open source ROS 2 SDK for the Rethink Robotics Sawyer 7-DOF collaborative robot.
+Supports ROS 2 **Jazzy**, **Kilted**, and **Lyrical** on Ubuntu 24.04 and 26.04 with
+[sawyer_zenoh](https://github.com/RethoughtRobotics/sawyer_zenoh).
 
-![Sawyer Bridge overview diagram](assets/sawyer_overview.png)
+## Packages
 
-ROS 2 port of the Sawyer robot SDK and MoveIt2 integration. Requires the [Sawyer Bridge](https://github.com/RethoughtRobotics/sawyer-zenoh) to be running.
+- `intera_common`, `intera_core_msgs`, `intera_motion_msgs`, `intera_tools_description`: ROS 2 interfaces (with `ros1_bridge` mapping rules) and tool meshes.
+- `sawyer_description`, `sawyer_moveit_config`: URDF/xacro, `sawyer.ros2_control.xacro`, and MoveIt 2 config.
+- `sawyer_ros2_control`: C++ `ros2_control` `SystemInterface` bridging `/robot/joint_states` and `/robot/limb/right/joint_command`.
+- `sawyer_teleop`: End-effector teleoperation (VR, kinesthetic cuff, and policy path streaming) with Pinocchio FK/Jacobian and bounded least-squares differential IK.
+- `sawyer_bringup`: Idiomatic ROS 2 launch bringup (`robot.launch.py`) and YAML defaults.
+- `intera_interface`, `intera_tools`, `intera_examples`, `intera_external_devices`: Python SDK, CLI tools, and examples.
 
----
-
-```bash
-git clone git@github.com:RethoughtRobotics/SawyerSDK.git
-```
-
-```bash
-cd ~/SawyerSDK/ros2_ws
-```
-
-## 1. One-time setup
-
-**Install dependencies**
+## Quick start
 
 ```bash
-rosdep install --from-paths src --ignore-src -r -y
-```
-
-**Build**
-
-```bash
-colcon build
+source /opt/ros/${ROS_DISTRO}/setup.bash
+rosdep install --from-paths src --ignore-src --rosdistro ${ROS_DISTRO} -r -y
+colcon build --base-paths src --symlink-install
 source install/setup.bash
 ```
 
----
-
-## 2. Each session
-
-**Start the bridge first** (in a separate terminal, see [Sawyer Bridge](https://github.com/RethoughtRobotics/sawyer-zenoh))
-
-**Source the workspace**
+### Launch bringup
 
 ```bash
-source install/setup.bash
+# VR teleoperation
+ros2 launch sawyer_bringup robot.launch.py mode:=vr
+
+# Kinesthetic cuff teaching
+ros2 launch sawyer_bringup robot.launch.py mode:=hand
+
+# Policy plan execution
+ros2 launch sawyer_bringup robot.launch.py mode:=policy
+
+# ros2_control with JointTrajectoryController (use sim:=true for mock hardware)
+ros2 launch sawyer_bringup robot.launch.py control:=ros2_control
 ```
 
-**Terminal 1 - Enable the robot, then start the joint action server**
+## Documentation
+
+Build the Sphinx documentation locally:
 
 ```bash
-ros2 run sawyer_tools enable_robot -e
-ros2 run sawyer_interface joint_trajectory_action_server
+pip install -r docs/requirements.txt
+sphinx-build -W -b html docs docs/_build/html
 ```
-
-**Terminal 2 - Launch MoveIt2 with RViz**
-
-```bash
-ros2 launch sawyer_moveit_config moveit_rviz.launch.py
-```
-
----
-
-## 3. Examples
-
-```bash
-# Joint position file playback
-ros2 run sawyer_examples joint_position_file_playback -f <file>
-
-# Joint recorder
-ros2 run sawyer_examples joint_recorder -f <file> -t <duration>
-
-# Head wobbler
-ros2 run sawyer_examples head_wobbler
-
-# Gripper cuff control
-ros2 run sawyer_examples gripper_cuff_control
-```
-
----
-
-## FAQ
-
-<details>
-<summary><b>MoveIt can't connect to the robot</b></summary>
-
-Make sure the Sawyer Bridge is running and you have sourced the workspace:
-
-```bash
-source install/setup.bash
-ros2 topic echo /robot/joint_states
-```
-
-If no messages appear, check the bridge first.
-
-</details>
-
-<details>
-<summary><b>Robot won't enable</b></summary>
-
-The robot must be in a safe state (e-stop released, no faults). Check the head display for error indicators, then:
-
-```bash
-ros2 run sawyer_interface robot_enable -e
-```
-
-</details>
-
-<details>
-<summary><b>Building the docs</b></summary>
-
-```bash
-sphinx-build -b html docs docs/_build/html
-xdg-open docs/_build/html/index.html
-```
-
-</details>

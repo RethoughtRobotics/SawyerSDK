@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="sawyer_ros2_control" params="use_mock_hardware:=false">
+    <ros2_control name="SawyerSystem" type="system">
+      <hardware>
+        <xacro:if value="${use_mock_hardware}">
+          <plugin>mock_components/GenericSystem</plugin>
+        </xacro:if>
+        <xacro:unless value="${use_mock_hardware}">
+          <plugin>sawyer_ros2_control/SawyerSystemHardware</plugin>
+          <param name="joint_states_topic">/robot/joint_states</param>
+          <param name="command_topic">/robot/limb/right/joint_command</param>
+          <param name="collision_topic">/robot/limb/right/collision_avoidance_state</param>
+        </xacro:unless>
+      </hardware>
+
+      <xacro:macro name="sawyer_joint" params="name">
+        <joint name="${name}">
+          <command_interface name="position"/>
+          <command_interface name="velocity"/>
+          <command_interface name="effort"/>
+          <state_interface name="position">
+            <param name="initial_value">0.0</param>
+          </state_interface>
+          <state_interface name="velocity"/>
+          <state_interface name="effort"/>
+        </joint>
+      </xacro:macro>
+
+      <xacro:sawyer_joint name="right_j0"/>
+      <xacro:sawyer_joint name="right_j1"/>
+      <xacro:sawyer_joint name="right_j2"/>
+      <xacro:sawyer_joint name="right_j3"/>
+      <xacro:sawyer_joint name="right_j4"/>
+      <xacro:sawyer_joint name="right_j5"/>
+      <xacro:sawyer_joint name="right_j6"/>
+    </ros2_control>
+  </xacro:macro>
+</robot>
