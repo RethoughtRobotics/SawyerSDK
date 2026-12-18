@@ -1,8 +1,14 @@
 # Sawyer ROS 2 SDK
 
+![ROS2 Jazzy](https://img.shields.io/badge/ROS2_Jazzy-compatible-brightgreen?logo=ros&logoColor=white)
+![ROS2 Kilted](https://img.shields.io/badge/ROS2_Kilted-compatible-brightgreen?logo=ros&logoColor=white)
+![ROS2 Lyrical](https://img.shields.io/badge/ROS2_Lyrical-compatible-brightgreen?logo=ros&logoColor=white)
+![MoveIt2](https://img.shields.io/badge/MoveIt2-compatible-blue)
+
 Open source ROS 2 SDK for the Rethink Robotics Sawyer 7-DOF collaborative robot.
 Supports ROS 2 **Jazzy**, **Kilted**, and **Lyrical** on Ubuntu 24.04 and 26.04 with
-[sawyer_zenoh](https://github.com/RethoughtRobotics/sawyer_zenoh).
+[sawyer_zenoh](https://github.com/RethoughtRobotics/sawyer_zenoh). Looking for Baxter? See
+[BaxterSDK](https://github.com/RethoughtRobotics/BaxterSDK).
 
 ## Packages
 
