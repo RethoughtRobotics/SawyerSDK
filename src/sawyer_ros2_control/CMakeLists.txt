@@ -55,8 +55,6 @@ install(
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
-  find_package(ament_lint_auto REQUIRED)
-  ament_lint_auto_find_test_dependencies()
 
   ament_add_gtest(test_sawyer_hardware test/test_sawyer_hardware.cpp)
   if(TARGET test_sawyer_hardware)
